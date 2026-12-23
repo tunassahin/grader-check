@@ -1,0 +1,39 @@
+{
+ "reaction at B": {
+  "lines": {
+   "right": 254,
+   "no such line": 46
+  },
+  "accepted_against_a_wrong_reference": 0,
+  "not_accepted": []
+ },
+ "largest moment": {
+  "lines": {
+   "right": 291,
+   "no such line": 6,
+   "unclear": 2,
+   "wrong": 1
+  },
+  "accepted_against_a_wrong_reference": 0,
+  "not_accepted": [
+   {
+    "id": "sb2027-0047",
+    "line": "The maximum bending moment occurs under the $12\\text{ kN}$ load, with a value of approximately $17.67\\text{ kN}\\cdot\\text{m}$ (or exactly $\\frac{107}{6} \\approx 17.83\\text{ kN}\\cdot\\text{m}$ if keeping fractions: $R_A = \\frac{17}{6}$, wait, let's recalculate accurately):",
+    "answer": 17.67,
+    "verdict": "several different answers"
+   },
+   {
+    "id": "sb2027-0047-p",
+    "line": "Therefore, the maximum bending moment occurs directly under the 8 kN load.",
+    "answer": 3.875,
+    "verdict": "a unit of another kind"
+   },
+   {
+    "id": "sb2027-0075",
+    "line": "The maximum bending moment occurs under the $15\\text{ kN}$ load, with a value of approximately $18.125\\text{ kN}\\cdot\\text{m}$ (or $\\frac{155}{12}\\text{ kN}\\cdot\\text{m}$).",
+    "answer": 18.125,
+    "verdict": "several different answers"
+   }
+  ]
+ }
+}

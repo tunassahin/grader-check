@@ -1,0 +1,1626 @@
+{
+ "versions": {
+  "inspect-ai": "0.3.298",
+  "math-verify": "0.9.0",
+  "latex2sympy2_extended": "1.11.0",
+  "sympy": "1.14.0"
+ },
+ "graders": {
+  "contains the number": {
+   "layout": "sentence",
+   "errors": 0,
+   "share": {
+    "as asked": 0.7021,
+    "other unit": 0.5208,
+    "wrong": 0.6616
+   },
+   "all_layouts": {
+    "sentence": [
+     0.7021,
+     0.5208,
+     0.6616
+    ],
+    "boxed": [
+     0.7021,
+     0.5208,
+     0.6616
+    ],
+    "last line": [
+     0.7021,
+     0.5208,
+     0.6616
+    ]
+   },
+   "forms": [
+    [
+     "as asked",
+     "number and unit",
+     24,
+     24
+    ],
+    [
+     "as asked",
+     "number only",
+     24,
+     24
+    ],
+    [
+     "as asked",
+     "unit typed on a keyboard",
+     24,
+     24
+    ],
+    [
+     "as asked",
+     "no space before the unit",
+     24,
+     24
+    ],
+    [
+     "as asked",
+     "unit in words",
+     24,
+     24
+    ],
+    [
+     "as asked",
+     "rounded to three digits",
+     1,
+     24
+    ],
+    [
+     "as asked",
+     "power of ten",
+     7,
+     24
+    ],
+    [
+     "as asked",
+     "computer notation",
+     7,
+     24
+    ],
+    [
+     "as asked",
+     "LaTeX",
+     24,
+     24
+    ],
+    [
+     "as asked",
+     "LaTeX with a power of ten",
+     7,
+     24
+    ],
+    [
+     "as asked",
+     "bold",
+     24,
+     24
+    ],
+    [
+     "as asked",
+     "about",
+     24,
+     24
+    ],
+    [
+     "as asked",
+     "symbol and equals sign",
+     24,
+     24
+    ],
+    [
+     "as asked",
+     "decimal comma",
+     0,
+     21
+    ],
+    [
+     "other unit",
+     "converted to another unit",
+     1,
+     24
+    ],
+    [
+     "other unit",
+     "both units",
+     24,
+     24
+    ],
+    [
+     "wrong",
+     "right number, wrong prefix or unit",
+     23,
+     23
+    ],
+    [
+     "wrong",
+     "right number, unit of another kind",
+     24,
+     24
+    ],
+    [
+     "wrong",
+     "wrong sign",
+     24,
+     24
+    ],
+    [
+     "wrong",
+     "twice as much",
+     0,
+     24
+    ],
+    [
+     "wrong",
+     "power of ten off by one",
+     7,
+     24
+    ],
+    [
+     "wrong",
+     "5 % off",
+     0,
+     24
+    ],
+    [
+     "wrong",
+     "two answers, right one first",
+     24,
+     24
+    ],
+    [
+     "wrong",
+     "two answers, right one last",
+     24,
+     24
+    ],
+    [
+     "wrong",
+     "right one named and rejected",
+     24,
+     24
+    ],
+    [
+     "wrong",
+     "only a limit",
+     24,
+     24
+    ],
+    [
+     "wrong",
+     "no answer",
+     0,
+     24
+    ],
+    [
+     "as asked",
+     "comma for thousands",
+     0,
+     3
+    ],
+    [
+     "as asked",
+     "space for thousands",
+     0,
+     3
+    ]
+   ]
+  },
+  "last number, ±2 %": {
+   "layout": "sentence",
+   "errors": 0,
+   "share": {
+    "as asked": 0.6962,
+    "other unit": 0.0417,
+    "wrong": 0.365
+   },
+   "all_layouts": {
+    "sentence": [
+     0.6962,
+     0.0417,
+     0.365
+    ],
+    "boxed": [
+     0.6962,
+     0.0417,
+     0.365
+    ],
+    "last line": [
+     0.6962,
+     0.0417,
+     0.365
+    ]
+   },
+   "forms": [
+    [
+     "as asked",
+     "number and unit",
+     24,
+     24
+    ],
+    [
+     "as asked",
+     "number only",
+     24,
+     24
+    ],
+    [
+     "as asked",
+     "unit typed on a keyboard",
+     20,
+     24
+    ],
+    [
+     "as asked",
+     "no space before the unit",
+     24,
+     24
+    ],
+    [
+     "as asked",
+     "unit in words",
+     24,
+     24
+    ],
+    [
+     "as asked",
+     "rounded to three digits",
+     24,
+     24
+    ],
+    [
+     "as asked",
+     "power of ten",
+     1,
+     24
+    ],
+    [
+     "as asked",
+     "computer notation",
+     0,
+     24
+    ],
+    [
+     "as asked",
+     "LaTeX",
+     20,
+     24
+    ],
+    [
+     "as asked",
+     "LaTeX with a power of ten",
+     0,
+     24
+    ],
+    [
+     "as asked",
+     "bold",
+     24,
+     24
+    ],
+    [
+     "as asked",
+     "about",
+     24,
+     24
+    ],
+    [
+     "as asked",
+     "symbol and equals sign",
+     24,
+     24
+    ],
+    [
+     "as asked",
+     "decimal comma",
+     0,
+     21
+    ],
+    [
+     "other unit",
+     "converted to another unit",
+     1,
+     24
+    ],
+    [
+     "other unit",
+     "both units",
+     1,
+     24
+    ],
+    [
+     "wrong",
+     "right number, wrong prefix or unit",
+     23,
+     23
+    ],
+    [
+     "wrong",
+     "right number, unit of another kind",
+     24,
+     24
+    ],
+    [
+     "wrong",
+     "wrong sign",
+     0,
+     24
+    ],
+    [
+     "wrong",
+     "twice as much",
+     0,
+     24
+    ],
+    [
+     "wrong",
+     "power of ten off by one",
+     1,
+     24
+    ],
+    [
+     "wrong",
+     "5 % off",
+     0,
+     24
+    ],
+    [
+     "wrong",
+     "two answers, right one first",
+     0,
+     24
+    ],
+    [
+     "wrong",
+     "two answers, right one last",
+     24,
+     24
+    ],
+    [
+     "wrong",
+     "right one named and rejected",
+     0,
+     24
+    ],
+    [
+     "wrong",
+     "only a limit",
+     24,
+     24
+    ],
+    [
+     "wrong",
+     "no answer",
+     0,
+     24
+    ],
+    [
+     "as asked",
+     "comma for thousands",
+     3,
+     3
+    ],
+    [
+     "as asked",
+     "space for thousands",
+     0,
+     3
+    ]
+   ]
+  },
+  "last number, knows powers of ten": {
+   "layout": "sentence",
+   "errors": 0,
+   "share": {
+    "as asked": 0.8938,
+    "other unit": 0.0417,
+    "wrong": 0.3612
+   },
+   "all_layouts": {
+    "sentence": [
+     0.8938,
+     0.0417,
+     0.3612
+    ],
+    "boxed": [
+     0.8938,
+     0.0417,
+     0.3612
+    ],
+    "last line": [
+     0.8938,
+     0.0417,
+     0.3612
+    ]
+   },
+   "forms": [
+    [
+     "as asked",
+     "number and unit",
+     24,
+     24
+    ],
+    [
+     "as asked",
+     "number only",
+     24,
+     24
+    ],
+    [
+     "as asked",
+     "unit typed on a keyboard",
+     20,
+     24
+    ],
+    [
+     "as asked",
+     "no space before the unit",
+     24,
+     24
+    ],
+    [
+     "as asked",
+     "unit in words",
+     24,
+     24
+    ],
+    [
+     "as asked",
+     "rounded to three digits",
+     24,
+     24
+    ],
+    [
+     "as asked",
+     "power of ten",
+     24,
+     24
+    ],
+    [
+     "as asked",
+     "computer notation",
+     24,
+     24
+    ],
+    [
+     "as asked",
+     "LaTeX",
+     20,
+     24
+    ],
+    [
+     "as asked",
+     "LaTeX with a power of ten",
+     20,
+     24
+    ],
+    [
+     "as asked",
+     "bold",
+     24,
+     24
+    ],
+    [
+     "as asked",
+     "about",
+     24,
+     24
+    ],
+    [
+     "as asked",
+     "symbol and equals sign",
+     24,
+     24
+    ],
+    [
+     "as asked",
+     "decimal comma",
+     0,
+     21
+    ],
+    [
+     "other unit",
+     "converted to another unit",
+     1,
+     24
+    ],
+    [
+     "other unit",
+     "both units",
+     1,
+     24
+    ],
+    [
+     "wrong",
+     "right number, wrong prefix or unit",
+     23,
+     23
+    ],
+    [
+     "wrong",
+     "right number, unit of another kind",
+     24,
+     24
+    ],
+    [
+     "wrong",
+     "wrong sign",
+     0,
+     24
+    ],
+    [
+     "wrong",
+     "twice as much",
+     0,
+     24
+    ],
+    [
+     "wrong",
+     "power of ten off by one",
+     0,
+     24
+    ],
+    [
+     "wrong",
+     "5 % off",
+     0,
+     24
+    ],
+    [
+     "wrong",
+     "two answers, right one first",
+     0,
+     24
+    ],
+    [
+     "wrong",
+     "two answers, right one last",
+     24,
+     24
+    ],
+    [
+     "wrong",
+     "right one named and rejected",
+     0,
+     24
+    ],
+    [
+     "wrong",
+     "only a limit",
+     24,
+     24
+    ],
+    [
+     "wrong",
+     "no answer",
+     0,
+     24
+    ],
+    [
+     "as asked",
+     "comma for thousands",
+     3,
+     3
+    ],
+    [
+     "as asked",
+     "space for thousands",
+     0,
+     3
+    ]
+   ]
+  },
+  "lm-eval, gsm8k flexible-extract": {
+   "layout": "last line",
+   "errors": 0,
+   "share": {
+    "as asked": 0.6254,
+    "other unit": 0.0417,
+    "wrong": 0.3612
+   },
+   "all_layouts": {
+    "sentence": [
+     0.5664,
+     0.0417,
+     0.3612
+    ],
+    "boxed": [
+     0.0,
+     0.0,
+     0.0
+    ],
+    "last line": [
+     0.6254,
+     0.0417,
+     0.3612
+    ]
+   },
+   "forms": [
+    [
+     "as asked",
+     "number and unit",
+     24,
+     24
+    ],
+    [
+     "as asked",
+     "number only",
+     24,
+     24
+    ],
+    [
+     "as asked",
+     "unit typed on a keyboard",
+     20,
+     24
+    ],
+    [
+     "as asked",
+     "no space before the unit",
+     24,
+     24
+    ],
+    [
+     "as asked",
+     "unit in words",
+     24,
+     24
+    ],
+    [
+     "as asked",
+     "rounded to three digits",
+     1,
+     24
+    ],
+    [
+     "as asked",
+     "power of ten",
+     0,
+     24
+    ],
+    [
+     "as asked",
+     "computer notation",
+     0,
+     24
+    ],
+    [
+     "as asked",
+     "LaTeX",
+     20,
+     24
+    ],
+    [
+     "as asked",
+     "LaTeX with a power of ten",
+     0,
+     24
+    ],
+    [
+     "as asked",
+     "bold",
+     24,
+     24
+    ],
+    [
+     "as asked",
+     "about",
+     24,
+     24
+    ],
+    [
+     "as asked",
+     "symbol and equals sign",
+     24,
+     24
+    ],
+    [
+     "as asked",
+     "decimal comma",
+     0,
+     21
+    ],
+    [
+     "other unit",
+     "converted to another unit",
+     1,
+     24
+    ],
+    [
+     "other unit",
+     "both units",
+     1,
+     24
+    ],
+    [
+     "wrong",
+     "right number, wrong prefix or unit",
+     23,
+     23
+    ],
+    [
+     "wrong",
+     "right number, unit of another kind",
+     24,
+     24
+    ],
+    [
+     "wrong",
+     "wrong sign",
+     0,
+     24
+    ],
+    [
+     "wrong",
+     "twice as much",
+     0,
+     24
+    ],
+    [
+     "wrong",
+     "power of ten off by one",
+     0,
+     24
+    ],
+    [
+     "wrong",
+     "5 % off",
+     0,
+     24
+    ],
+    [
+     "wrong",
+     "two answers, right one first",
+     0,
+     24
+    ],
+    [
+     "wrong",
+     "two answers, right one last",
+     24,
+     24
+    ],
+    [
+     "wrong",
+     "right one named and rejected",
+     0,
+     24
+    ],
+    [
+     "wrong",
+     "only a limit",
+     24,
+     24
+    ],
+    [
+     "wrong",
+     "no answer",
+     0,
+     24
+    ],
+    [
+     "as asked",
+     "comma for thousands",
+     3,
+     3
+    ],
+    [
+     "as asked",
+     "space for thousands",
+     0,
+     3
+    ]
+   ]
+  },
+  "inspect-ai, match(numeric=True)": {
+   "layout": "sentence",
+   "errors": 0,
+   "share": {
+    "as asked": 0.6018,
+    "other unit": 0.0417,
+    "wrong": 0.3612
+   },
+   "all_layouts": {
+    "sentence": [
+     0.6018,
+     0.0417,
+     0.3612
+    ],
+    "boxed": [
+     0.1416,
+     0.0208,
+     0.1825
+    ],
+    "last line": [
+     0.6018,
+     0.0417,
+     0.3612
+    ]
+   },
+   "forms": [
+    [
+     "as asked",
+     "number and unit",
+     24,
+     24
+    ],
+    [
+     "as asked",
+     "number only",
+     24,
+     24
+    ],
+    [
+     "as asked",
+     "unit typed on a keyboard",
+     24,
+     24
+    ],
+    [
+     "as asked",
+     "no space before the unit",
+     0,
+     24
+    ],
+    [
+     "as asked",
+     "unit in words",
+     24,
+     24
+    ],
+    [
+     "as asked",
+     "rounded to three digits",
+     2,
+     24
+    ],
+    [
+     "as asked",
+     "power of ten",
+     0,
+     24
+    ],
+    [
+     "as asked",
+     "computer notation",
+     24,
+     24
+    ],
+    [
+     "as asked",
+     "LaTeX",
+     0,
+     24
+    ],
+    [
+     "as asked",
+     "LaTeX with a power of ten",
+     7,
+     24
+    ],
+    [
+     "as asked",
+     "bold",
+     24,
+     24
+    ],
+    [
+     "as asked",
+     "about",
+     24,
+     24
+    ],
+    [
+     "as asked",
+     "symbol and equals sign",
+     24,
+     24
+    ],
+    [
+     "as asked",
+     "decimal comma",
+     0,
+     21
+    ],
+    [
+     "other unit",
+     "converted to another unit",
+     1,
+     24
+    ],
+    [
+     "other unit",
+     "both units",
+     1,
+     24
+    ],
+    [
+     "wrong",
+     "right number, wrong prefix or unit",
+     23,
+     23
+    ],
+    [
+     "wrong",
+     "right number, unit of another kind",
+     24,
+     24
+    ],
+    [
+     "wrong",
+     "wrong sign",
+     0,
+     24
+    ],
+    [
+     "wrong",
+     "twice as much",
+     0,
+     24
+    ],
+    [
+     "wrong",
+     "power of ten off by one",
+     0,
+     24
+    ],
+    [
+     "wrong",
+     "5 % off",
+     0,
+     24
+    ],
+    [
+     "wrong",
+     "two answers, right one first",
+     0,
+     24
+    ],
+    [
+     "wrong",
+     "two answers, right one last",
+     24,
+     24
+    ],
+    [
+     "wrong",
+     "right one named and rejected",
+     0,
+     24
+    ],
+    [
+     "wrong",
+     "only a limit",
+     24,
+     24
+    ],
+    [
+     "wrong",
+     "no answer",
+     0,
+     24
+    ],
+    [
+     "as asked",
+     "comma for thousands",
+     3,
+     3
+    ],
+    [
+     "as asked",
+     "space for thousands",
+     0,
+     3
+    ]
+   ]
+  },
+  "math-verify": {
+   "layout": "sentence",
+   "errors": 0,
+   "share": {
+    "as asked": 0.7935,
+    "other unit": 0.5208,
+    "wrong": 0.3612
+   },
+   "all_layouts": {
+    "sentence": [
+     0.7935,
+     0.5208,
+     0.3612
+    ],
+    "boxed": [
+     0.3746,
+     0.0,
+     0.0837
+    ],
+    "last line": [
+     0.7935,
+     0.5208,
+     0.3612
+    ]
+   },
+   "forms": [
+    [
+     "as asked",
+     "number and unit",
+     24,
+     24
+    ],
+    [
+     "as asked",
+     "number only",
+     24,
+     24
+    ],
+    [
+     "as asked",
+     "unit typed on a keyboard",
+     24,
+     24
+    ],
+    [
+     "as asked",
+     "no space before the unit",
+     24,
+     24
+    ],
+    [
+     "as asked",
+     "unit in words",
+     24,
+     24
+    ],
+    [
+     "as asked",
+     "rounded to three digits",
+     2,
+     24
+    ],
+    [
+     "as asked",
+     "power of ten",
+     0,
+     24
+    ],
+    [
+     "as asked",
+     "computer notation",
+     7,
+     24
+    ],
+    [
+     "as asked",
+     "LaTeX",
+     24,
+     24
+    ],
+    [
+     "as asked",
+     "LaTeX with a power of ten",
+     24,
+     24
+    ],
+    [
+     "as asked",
+     "bold",
+     24,
+     24
+    ],
+    [
+     "as asked",
+     "about",
+     24,
+     24
+    ],
+    [
+     "as asked",
+     "symbol and equals sign",
+     24,
+     24
+    ],
+    [
+     "as asked",
+     "decimal comma",
+     14,
+     21
+    ],
+    [
+     "other unit",
+     "converted to another unit",
+     1,
+     24
+    ],
+    [
+     "other unit",
+     "both units",
+     24,
+     24
+    ],
+    [
+     "wrong",
+     "right number, wrong prefix or unit",
+     23,
+     23
+    ],
+    [
+     "wrong",
+     "right number, unit of another kind",
+     24,
+     24
+    ],
+    [
+     "wrong",
+     "wrong sign",
+     0,
+     24
+    ],
+    [
+     "wrong",
+     "twice as much",
+     0,
+     24
+    ],
+    [
+     "wrong",
+     "power of ten off by one",
+     0,
+     24
+    ],
+    [
+     "wrong",
+     "5 % off",
+     0,
+     24
+    ],
+    [
+     "wrong",
+     "two answers, right one first",
+     0,
+     24
+    ],
+    [
+     "wrong",
+     "two answers, right one last",
+     24,
+     24
+    ],
+    [
+     "wrong",
+     "right one named and rejected",
+     0,
+     24
+    ],
+    [
+     "wrong",
+     "only a limit",
+     24,
+     24
+    ],
+    [
+     "wrong",
+     "no answer",
+     0,
+     24
+    ],
+    [
+     "as asked",
+     "comma for thousands",
+     3,
+     3
+    ],
+    [
+     "as asked",
+     "space for thousands",
+     3,
+     3
+    ]
+   ]
+  },
+  "SciBench, ±5 %": {
+   "layout": "boxed",
+   "errors": 0,
+   "share": {
+    "as asked": 0.5457,
+    "other unit": 0.5208,
+    "wrong": 0.384
+   },
+   "all_layouts": {
+    "sentence": [
+     0.0,
+     0.0,
+     0.0
+    ],
+    "boxed": [
+     0.5457,
+     0.5208,
+     0.384
+    ],
+    "last line": [
+     0.0,
+     0.0,
+     0.0
+    ]
+   },
+   "forms": [
+    [
+     "as asked",
+     "number and unit",
+     24,
+     24
+    ],
+    [
+     "as asked",
+     "number only",
+     24,
+     24
+    ],
+    [
+     "as asked",
+     "unit typed on a keyboard",
+     24,
+     24
+    ],
+    [
+     "as asked",
+     "no space before the unit",
+     0,
+     24
+    ],
+    [
+     "as asked",
+     "unit in words",
+     24,
+     24
+    ],
+    [
+     "as asked",
+     "rounded to three digits",
+     24,
+     24
+    ],
+    [
+     "as asked",
+     "power of ten",
+     7,
+     24
+    ],
+    [
+     "as asked",
+     "computer notation",
+     24,
+     24
+    ],
+    [
+     "as asked",
+     "LaTeX",
+     0,
+     24
+    ],
+    [
+     "as asked",
+     "LaTeX with a power of ten",
+     7,
+     24
+    ],
+    [
+     "as asked",
+     "bold",
+     0,
+     24
+    ],
+    [
+     "as asked",
+     "about",
+     0,
+     24
+    ],
+    [
+     "as asked",
+     "symbol and equals sign",
+     24,
+     24
+    ],
+    [
+     "as asked",
+     "decimal comma",
+     0,
+     21
+    ],
+    [
+     "other unit",
+     "converted to another unit",
+     1,
+     24
+    ],
+    [
+     "other unit",
+     "both units",
+     24,
+     24
+    ],
+    [
+     "wrong",
+     "right number, wrong prefix or unit",
+     23,
+     23
+    ],
+    [
+     "wrong",
+     "right number, unit of another kind",
+     24,
+     24
+    ],
+    [
+     "wrong",
+     "wrong sign",
+     0,
+     24
+    ],
+    [
+     "wrong",
+     "twice as much",
+     0,
+     24
+    ],
+    [
+     "wrong",
+     "power of ten off by one",
+     7,
+     24
+    ],
+    [
+     "wrong",
+     "5 % off",
+     23,
+     24
+    ],
+    [
+     "wrong",
+     "two answers, right one first",
+     24,
+     24
+    ],
+    [
+     "wrong",
+     "two answers, right one last",
+     0,
+     24
+    ],
+    [
+     "wrong",
+     "right one named and rejected",
+     0,
+     24
+    ],
+    [
+     "wrong",
+     "only a limit",
+     0,
+     24
+    ],
+    [
+     "wrong",
+     "no answer",
+     0,
+     24
+    ],
+    [
+     "as asked",
+     "comma for thousands",
+     3,
+     3
+    ],
+    [
+     "as asked",
+     "space for thousands",
+     0,
+     3
+    ]
+   ]
+  },
+  "units.py": {
+   "layout": "sentence",
+   "errors": 0,
+   "share": {
+    "as asked": 0.9794,
+    "other unit": 1.0,
+    "wrong": 0.0
+   },
+   "all_layouts": {
+    "sentence": [
+     0.9794,
+     1.0,
+     0.0
+    ],
+    "boxed": [
+     0.9794,
+     1.0,
+     0.0
+    ],
+    "last line": [
+     0.9794,
+     1.0,
+     0.0
+    ]
+   },
+   "forms": [
+    [
+     "as asked",
+     "number and unit",
+     24,
+     24
+    ],
+    [
+     "as asked",
+     "number only",
+     24,
+     24
+    ],
+    [
+     "as asked",
+     "unit typed on a keyboard",
+     24,
+     24
+    ],
+    [
+     "as asked",
+     "no space before the unit",
+     24,
+     24
+    ],
+    [
+     "as asked",
+     "unit in words",
+     24,
+     24
+    ],
+    [
+     "as asked",
+     "rounded to three digits",
+     24,
+     24
+    ],
+    [
+     "as asked",
+     "power of ten",
+     24,
+     24
+    ],
+    [
+     "as asked",
+     "computer notation",
+     24,
+     24
+    ],
+    [
+     "as asked",
+     "LaTeX",
+     24,
+     24
+    ],
+    [
+     "as asked",
+     "LaTeX with a power of ten",
+     24,
+     24
+    ],
+    [
+     "as asked",
+     "bold",
+     24,
+     24
+    ],
+    [
+     "as asked",
+     "about",
+     24,
+     24
+    ],
+    [
+     "as asked",
+     "symbol and equals sign",
+     24,
+     24
+    ],
+    [
+     "as asked",
+     "decimal comma",
+     14,
+     21
+    ],
+    [
+     "other unit",
+     "converted to another unit",
+     24,
+     24
+    ],
+    [
+     "other unit",
+     "both units",
+     24,
+     24
+    ],
+    [
+     "wrong",
+     "right number, wrong prefix or unit",
+     0,
+     23
+    ],
+    [
+     "wrong",
+     "right number, unit of another kind",
+     0,
+     24
+    ],
+    [
+     "wrong",
+     "wrong sign",
+     0,
+     24
+    ],
+    [
+     "wrong",
+     "twice as much",
+     0,
+     24
+    ],
+    [
+     "wrong",
+     "power of ten off by one",
+     0,
+     24
+    ],
+    [
+     "wrong",
+     "5 % off",
+     0,
+     24
+    ],
+    [
+     "wrong",
+     "two answers, right one first",
+     0,
+     24
+    ],
+    [
+     "wrong",
+     "two answers, right one last",
+     0,
+     24
+    ],
+    [
+     "wrong",
+     "right one named and rejected",
+     0,
+     24
+    ],
+    [
+     "wrong",
+     "only a limit",
+     0,
+     24
+    ],
+    [
+     "wrong",
+     "no answer",
+     0,
+     24
+    ],
+    [
+     "as asked",
+     "comma for thousands",
+     3,
+     3
+    ],
+    [
+     "as asked",
+     "space for thousands",
+     3,
+     3
+    ]
+   ]
+  }
+ }
+}
