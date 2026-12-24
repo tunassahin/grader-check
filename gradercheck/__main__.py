@@ -1,8 +1,8 @@
-"""Command line:
+"""Command line, also as python -m gradercheck:
 
-    python -m gradercheck                          the built-in graders
-    python -m gradercheck my_grader.py             a file with  grade(reply, number, unit) -> bool
-    python -m gradercheck my_grader.py --wrap "ANSWER: {answer}" --mistakes 10
+    grader-check                                   the built-in graders
+    grader-check my_grader.py                      a file with  grade(reply, number, unit) -> bool
+    grader-check my_grader.py --wrap "ANSWER: {answer}" --mistakes 10
 """
 
 from __future__ import annotations
@@ -27,7 +27,7 @@ def load(path: str):
 
 
 def main(argv: list[str] | None = None) -> int:
-    p = argparse.ArgumentParser(prog="python -m gradercheck", description=__doc__,
+    p = argparse.ArgumentParser(prog="grader-check", description=__doc__,
                                 formatter_class=argparse.RawDescriptionHelpFormatter)
     p.add_argument("file", nargs="?")
     p.add_argument("--wrap", default=SENTENCE, help="the reply around the answer; {answer} and {of} are filled in")

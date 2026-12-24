@@ -13,3 +13,17 @@ jobs:
       - run: pip install -r requirements.txt
       - run: pytest -q
       - run: python -m gradercheck
+
+  package:
+    runs-on: ubuntu-latest
+    strategy:
+      matrix:
+        python: ["3.10", "3.13"]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: ${{ matrix.python }}
+      - run: pip install ".[inspect]" pytest
+      - run: pytest -q
+      - run: cd /tmp && grader-check --mistakes 1

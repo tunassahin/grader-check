@@ -228,6 +228,19 @@ def quantities(text: str) -> list[Found]:
     return [f for f, _, _ in out]
 
 
+def parse_quantity(text: str) -> tuple[float, str]:
+    """A reference written as text, "87.97 N·m" or just "42", as number and unit for grade()."""
+    t = tidy(text).strip()
+    m = _NUMBER.match(t)
+    read = values(m[1], m[2], m[3] or m[4]) if m else []
+    if len(read) != 1:
+        raise ValueError(f"{text!r} isn't one clear number with a unit" + (", write 1234 or 1.234" if len(read) == 2 else ""))
+    unit = t[m.end():].strip()
+    if unit:
+        parse_unit(unit)                                       # fails now and not in the middle of a run
+    return read[0], unit
+
+
 def grade(reply: str, reference: float, unit: str, tol: float = 0.02, need_unit: bool = False) -> Verdict:
     """Is the final answer of the reply the reference, in any correct unit?"""
     asked = parse_unit(unit) if unit else (1.0, (0.0,) * len(DIMS))

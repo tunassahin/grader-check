@@ -1,0 +1,25 @@
+# A GitHub release goes to PyPI. No password or token is stored here: PyPI trusts this workflow
+# (Trusted Publishing), which has to be allowed once in the PyPI project settings.
+name: publish
+
+on:
+  release:
+    types: [published]
+
+jobs:
+  pypi:
+    runs-on: ubuntu-latest
+    environment: pypi
+    permissions:
+      contents: read
+      id-token: write
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: pip install build pytest matplotlib
+      - run: pytest -q
+      - run: test "v$(python -c 'import gradercheck; print(gradercheck.__version__)')" = "${{ github.event.release.tag_name }}"
+      - run: python -m build
+      - uses: pypa/gh-action-pypi-publish@release/v1

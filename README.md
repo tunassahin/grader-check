@@ -10,7 +10,7 @@ Write your own reply and see what four graders say at [tunasahin.com/projects/gr
 
 ## What came out
 
-![which forms each grader gets right](docs/graders.png)
+![which forms each grader gets right](https://raw.githubusercontent.com/tunassahin/grader-check/main/docs/graders.png)
 
 | Grader | Right answers accepted | Right, in another unit | Wrong answers accepted |
 |---|---|---|---|
@@ -55,10 +55,10 @@ def grade(reply, number, unit):          # "The torque is 88 N·m.", "87.97", "N
 ```
 
 ```bash
-pip install -r requirements.txt          # pytest and matplotlib, only for the tests and the figure
-python -m gradercheck my_grader.py --mistakes 5
-python -m gradercheck my_grader.py --wrap "ANSWER: {answer}" --strict
-python -m gradercheck                    # the built-in ones
+pip install git+https://github.com/tunassahin/grader-check       # Python 3.10 or newer, nothing else
+grader-check my_grader.py --mistakes 5
+grader-check my_grader.py --wrap "ANSWER: {answer}" --strict
+grader-check                                                     # the built-in ones
 ```
 
 ```
@@ -73,24 +73,41 @@ wrong: accepted 66 %
 
 `--wrap` is the sentence around the answer, for graders that need `\boxed{...}` or a certain last line. `--strict` exits with 1 if a wrong reply gets through, so it can run in CI.
 
-Or use the unit grader directly:
+## Use the unit grader
 
 ```python
 from gradercheck import grade
 grade("The torque is 0.088 kN·m.", 87.97, "N·m")     # Verdict(kind='right', note='written in another unit')
 ```
 
+It is also a scorer for [Inspect AI](https://inspect.aisi.org.uk). The target is the number with its unit:
+
+```python
+from gradercheck.inspect_scorer import quantity
+
+Task(dataset=[Sample(input="Find the torque ...", target="87.97 N·m")], solver=generate(), scorer=quantity(tol=0.02))
+```
+
+A log that already exists can be scored again without asking the model:
+
+```bash
+inspect score logs/my-run.eval --scorer gradercheck/quantity --action append
+```
+
+Next to the accuracy it reports `unclear`, the share of replies that a person should read. They count as incorrect until somebody does.
+
 | File | Contents |
 |---|---|
-| [`gradercheck/cases.py`](gradercheck/cases.py) | the 24 quantities and the ways to write them |
-| [`gradercheck/units.py`](gradercheck/units.py) | the grader that reads units |
-| [`gradercheck/graders.py`](gradercheck/graders.py) | the simple graders |
-| [`gradercheck/check.py`](gradercheck/check.py) | counting |
-| [`studies/`](studies) | the published graders and the real replies, with their results |
+| [`gradercheck/cases.py`](https://github.com/tunassahin/grader-check/blob/main/gradercheck/cases.py) | the 24 quantities and the ways to write them |
+| [`gradercheck/units.py`](https://github.com/tunassahin/grader-check/blob/main/gradercheck/units.py) | the grader that reads units |
+| [`gradercheck/graders.py`](https://github.com/tunassahin/grader-check/blob/main/gradercheck/graders.py) | the simple graders |
+| [`gradercheck/inspect_scorer.py`](https://github.com/tunassahin/grader-check/blob/main/gradercheck/inspect_scorer.py) | the unit grader as a scorer for Inspect AI |
+| [`gradercheck/check.py`](https://github.com/tunassahin/grader-check/blob/main/gradercheck/check.py) | counting |
+| [`studies/`](https://github.com/tunassahin/grader-check/tree/main/studies) | the published graders and the real replies, with their results |
 
 ## How it is checked
 
-93 tests. The conversion factors of the 24 quantities are compared with the unit table. 3,000 random quantities in random notation come back with the same value in SI units. Every right reply is also graded against all the other references, and none passes by accident. The table above is computed in CI for the built-in graders; for the packages it is in [`studies/third_party.json`](studies/third_party.json), with the versions.
+96 tests. The conversion factors of the 24 quantities are compared with the unit table. 3,000 random quantities in random notation come back with the same value in SI units. Every right reply is also graded against all the other references, and none passes by accident. The table above is computed in CI for the built-in graders; for the packages it is in [`studies/third_party.json`](https://github.com/tunassahin/grader-check/blob/main/studies/third_party.json), with the versions.
 
 ## Others have looked at this
 
