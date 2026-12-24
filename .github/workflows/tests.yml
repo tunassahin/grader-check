@@ -17,13 +17,17 @@ jobs:
   package:
     runs-on: ubuntu-latest
     strategy:
+      fail-fast: false
       matrix:
-        python: ["3.10", "3.13"]
+        include:
+          - {python: "3.10", what: "."}              # Inspect AI itself doesn't run on 3.10 here
+          - {python: "3.11", what: ".[inspect]"}
+          - {python: "3.13", what: ".[inspect]"}
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
         with:
           python-version: ${{ matrix.python }}
-      - run: pip install ".[inspect]" pytest
+      - run: pip install "${{ matrix.what }}" pytest
       - run: pytest -q
       - run: cd /tmp && grader-check --mistakes 1
