@@ -25,7 +25,7 @@ Write your own reply and see what four graders say at [tunasahin.com/projects/gr
 
 The percentages are shares of my list, where every form counts the same. How often a model writes in each form is another question, so they are no error rates of a benchmark.
 
-The first seven compare numbers and ignore the unit. For a maths problem that is fine, and none of the packages claims to do more. For engineering it means that 87.97 kN·m passes for 87.97 N·m, a thousand times too much, in every one of them.
+The first seven compare numbers and ignore the unit. For a maths problem that is fine, and it is on purpose: math-verify strips units before it compares. For engineering it means that 87.97 kN·m passes for 87.97 N·m, a thousand times too much, in every one of them.
 
 The other surprise is how many right answers they refuse. Three of the published ones fail on 88 N·m for 87.97 N·m, because they have no tolerance. "8.797 × 10¹" is a problem for almost everybody.
 

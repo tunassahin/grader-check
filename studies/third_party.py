@@ -5,8 +5,8 @@
     git -C /tmp/scibench checkout e14e0ca3d3db0f02928a18d435b9c3d15656a7c5
     python studies/third_party.py /tmp/scibench
 
-None of these was made for engineering answers with units, and their documentation doesn't claim it.
-The question is only what happens if somebody uses them for that. Every grader sees the replies in
+These were made for maths and science questions where the unit is agreed on beforehand; math-verify
+strips units on purpose. The question is only what happens if somebody uses them for that. Every grader sees the replies in
 three layouts and is judged by the one that suits it best.
 """
 
