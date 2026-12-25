@@ -55,7 +55,7 @@ def grade(reply, number, unit):          # "The torque is 88 N·m.", "87.97", "N
 ```
 
 ```bash
-pip install git+https://github.com/tunassahin/grader-check       # Python 3.10 or newer, nothing else
+pip install grader-check       # Python 3.10 or newer, nothing else
 grader-check my_grader.py --mistakes 5
 grader-check my_grader.py --wrap "ANSWER: {answer}" --strict
 grader-check                                                     # the built-in ones
