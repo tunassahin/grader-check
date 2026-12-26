@@ -1,6 +1,7 @@
 # grader-check
 
 ![tests](https://github.com/tunassahin/grader-check/actions/workflows/tests.yml/badge.svg)
+[![DOI](https://zenodo.org/badge/DOI/10.5281/zenodo.25667383.svg)](https://doi.org/10.5281/zenodo.25667383)
 
 When an AI model answers a thousand questions, a small program decides which answers are right. If that program is wrong, so is the score, and nobody notices. This tool tests the program, and it can also check the arithmetic in the answer key.
 
