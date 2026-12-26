@@ -1,5 +1,6 @@
 import math
 import random
+import time
 
 import pytest
 
@@ -122,3 +123,15 @@ def test_tolerance_is_the_one_that_was_asked_for():
         assert grade(f"{100 * (1 + 0.99 * tol):.6f} N", 100, "N", tol).accepted
         assert not grade(f"{100 * (1 + 1.01 * tol):.6f} N", 100, "N", tol).accepted
         assert not grade(f"{100 * (1 - 1.01 * tol):.6f} N", 100, "N", tol).accepted
+
+
+@pytest.mark.parametrize("piece", ["×10", "10^", "5 ", "12.5 kN", "\\frac{1}{2}", "((((", "answer is "])
+def test_a_long_reply_is_graded_in_time(piece):
+    started = time.perf_counter()
+    grade(piece * 10_000, 12.5, "kN")
+    assert time.perf_counter() - started < 5                   # up to about 20 s before, and four times that for twice the length
+
+
+@pytest.mark.parametrize("reply", ["12.5e99999 kN", "10^" + "9" * 5000, "12.5 mm^99999", "0 × 10^99999 kN"])
+def test_an_absurd_exponent_is_not_right_and_does_not_crash(reply):
+    assert not grade(reply, 12.5, "kN").accepted

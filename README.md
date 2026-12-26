@@ -107,7 +107,7 @@ Next to the accuracy it reports `unclear`, the share of replies that a person sh
 
 ## How it is checked
 
-96 tests. The conversion factors of the 24 quantities are compared with the unit table. 3,000 random quantities in random notation come back with the same value in SI units. Every right reply is also graded against all the other references, and none passes by accident. The table above is computed in CI for the built-in graders; for the packages it is in [`studies/third_party.json`](https://github.com/tunassahin/grader-check/blob/main/studies/third_party.json), with the versions.
+107 tests. The conversion factors of the 24 quantities are compared with the unit table. 3,000 random quantities in random notation come back with the same value in SI units. Every right reply is also graded against all the other references, and none passes by accident. A reply of tens of thousands of characters or an exponent like 10^99999 is graded without hanging or crashing. The table above is computed in CI for the built-in graders; for the packages it is in [`studies/third_party.json`](https://github.com/tunassahin/grader-check/blob/main/studies/third_party.json), with the versions.
 
 ## Others have looked at this
 

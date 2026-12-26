@@ -87,6 +87,9 @@ def _symbol(token: str) -> list | None:
 _TOKEN = re.compile(r"([·*/]|\bper\b)|([A-Za-zµΩ°%]+)(?:\^?([-+]?\d+(?:\.\d+)?)(?![\d.,]*\d))?")
 
 
+MAX_POWER = 20             # no unit has a higher one; mm^9999 is a slip, not a unit
+
+
 def read_unit(text: str) -> tuple[tuple | None, int]:
     """The unit at the start of the text and where it ends. Everything after a slash is below the line."""
     unit, below, at, end, power_next = None, False, 0, 0, 1.0
@@ -107,7 +110,7 @@ def read_unit(text: str) -> tuple[tuple | None, int]:
             parts = _symbol(m[2])
             if m[2] == "in" and re.match(r"\s*(?:[.,;)]|$)", text[m.end():]):      # 2 in. but not "2 in the ..."
                 parts = [PLAIN["inch"]]
-            if parts is None:
+            if parts is None or m[3] and abs(float(m[3])) > MAX_POWER:
                 break
             for k, p in enumerate(parts):
                 power = (float(m[3]) if m[3] and k == len(parts) - 1 else 1.0) * power_next
@@ -162,7 +165,10 @@ def values(sign: str, digits: str, exponent: str | None) -> list[float]:
         read = [digits.replace(",", ".")]
     else:
         read = [digits.replace(",", "").replace(" ", "")]
-    power = 10.0 ** int(exponent) if exponent else 1.0
+    try:
+        power = 10.0 ** int(exponent) if exponent else 1.0
+    except (OverflowError, ValueError):                        # 10^99999, or an exponent of thousands of digits
+        power = 0.0 if exponent.startswith("-") else math.inf
     return [(-1 if sign == "-" else 1) * float(r) * power for r in read]
 
 
@@ -170,6 +176,7 @@ def values(sign: str, digits: str, exponent: str | None) -> list[float]:
 
 _MARK = re.compile(r"answer\s*(?:is|:|=)?\s*:?", re.I)
 _JOIN = re.compile(r"\s*(?:or|and|to|-|–|,|±)\s*$", re.I)
+_BELOW = re.compile(r"\s?/\s?(\d+(?:\.\d+)?)(?![\w.])")
 _HEDGE = re.compile(r"(?:less than|more than|greater than|smaller than|at least|at most|up to|below|above|under|over|between|from|not|[<>≤≥±])\s*$", re.I)
 
 
@@ -216,10 +223,10 @@ def quantities(text: str) -> list[Found]:
     out, at = [], 0
     while m := _NUMBER.search(text, at):
         read, stop = values(m[1], m[2], m[3] or m[4]), m.end()
-        if (below := re.match(r"\s?/\s?(\d+(?:\.\d+)?)(?![\w.])", text[stop:])) and float(below[1]):          # 56/3
-            read, stop = [v / float(below[1]) for v in read], stop + below.end()
+        if (below := _BELOW.match(text, stop)) and float(below[1]):          # 56/3
+            read, stop = [v / float(below[1]) for v in read], below.end()
         unit, end = read_unit(text[stop:])
-        out.append((Found(tuple(read), unit, bool(_HEDGE.search(text[:m.start()]))), m.start(), stop + end))
+        out.append((Found(tuple(read), unit, bool(_HEDGE.search(text[max(0, m.start() - 40):m.start()]))), m.start(), stop + end))
         at = stop + end
     for i in range(len(out) - 2, -1, -1):                     # "42 or 85 N", "40 to 45 N": the unit belongs to both
         (f, start, end), (after, begin, _) = out[i], out[i + 1]
