@@ -1,0 +1,267 @@
+{
+ "solutions": 8792,
+ "equals signs": 31133,
+ "steps": {
+  "ok": 25987,
+  "scale": 18,
+  "off": 23
+ },
+ "planted": {
+  "less, not read": 8,
+  "less, off": 475,
+  "less, ok": 2064,
+  "less, scale": 4,
+  "more than 2 %, not read": 463,
+  "more than 2 %, off": 21654,
+  "more than 2 %, ok": 242,
+  "more than 2 %, scale": 976
+ },
+ "flagged": [
+  {
+   "row": 167,
+   "kind": "scale",
+   "step": "192*100 = 1920",
+   "gives": 19200.0
+  },
+  {
+   "row": 168,
+   "kind": "off",
+   "step": "6*2.5 = 18.00",
+   "gives": 15.0
+  },
+  {
+   "row": 198,
+   "kind": "off",
+   "step": "6/3 = .5 hour",
+   "gives": 2.0
+  },
+  {
+   "row": 224,
+   "kind": "off",
+   "step": "4080 + 4080 / 2 = 4000 + 2040",
+   "gives": 6120.0
+  },
+  {
+   "row": 224,
+   "kind": "off",
+   "step": "4000 + 2040 = 6120",
+   "gives": 6040.0
+  },
+  {
+   "row": 502,
+   "kind": "scale",
+   "step": "3/1 = 1",
+   "gives": 3.0
+  },
+  {
+   "row": 716,
+   "kind": "scale",
+   "step": "100 * 0.75 = 0.75",
+   "gives": 75.0
+  },
+  {
+   "row": 874,
+   "kind": "scale",
+   "step": "1 / 2 = 50 cents",
+   "gives": 0.5
+  },
+  {
+   "row": 1842,
+   "kind": "scale",
+   "step": "15 trucks / 90 vehicles * 100% = 16.66",
+   "gives": 0.166667
+  },
+  {
+   "row": 2416,
+   "kind": "scale",
+   "step": "3 bobby pins / 21 decorations * 100% = 14.28",
+   "gives": 0.142857
+  },
+  {
+   "row": 2429,
+   "kind": "scale",
+   "step": "2.50 - 2.24 = 26",
+   "gives": 0.26
+  },
+  {
+   "row": 3002,
+   "kind": "scale",
+   "step": "8*3 = 240",
+   "gives": 24.0
+  },
+  {
+   "row": 3334,
+   "kind": "off",
+   "step": "4200+3000 = 8600",
+   "gives": 7200.0
+  },
+  {
+   "row": 3409,
+   "kind": "off",
+   "step": "10 * .5 = 10",
+   "gives": 5.0
+  },
+  {
+   "row": 3520,
+   "kind": "scale",
+   "step": "20 minutes / 240 minutes = 8.333",
+   "gives": 0.083333
+  },
+  {
+   "row": 3859,
+   "kind": "scale",
+   "step": "5 * 3 = 15,000",
+   "gives": 15.0
+  },
+  {
+   "row": 4603,
+   "kind": "scale",
+   "step": "12 kittens / 18 cats * 100% = 66.666",
+   "gives": 0.666667
+  },
+  {
+   "row": 4691,
+   "kind": "off",
+   "step": "2*8 = 24 hours",
+   "gives": 16.0
+  },
+  {
+   "row": 4714,
+   "kind": "scale",
+   "step": "9 frogs / 27 frogs * 100% = 33.333",
+   "gives": 0.333333
+  },
+  {
+   "row": 4973,
+   "kind": "off",
+   "step": "200*.55 = 100 pounds",
+   "gives": 110.0
+  },
+  {
+   "row": 5195,
+   "kind": "off",
+   "step": "5 * 1/2 = 10",
+   "gives": 2.5
+  },
+  {
+   "row": 5350,
+   "kind": "off",
+   "step": "13 marbles + 4 marbles + 16 marbles = 45 marbles",
+   "gives": 33.0
+  },
+  {
+   "row": 5396,
+   "kind": "scale",
+   "step": "1 * 2 = 20",
+   "gives": 2.0
+  },
+  {
+   "row": 5781,
+   "kind": "off",
+   "step": "7+9+1+2 = 19.50 per week",
+   "gives": 19.0
+  },
+  {
+   "row": 5815,
+   "kind": "scale",
+   "step": "7500/75% = 100",
+   "gives": 10000.0
+  },
+  {
+   "row": 6049,
+   "kind": "scale",
+   "step": "10/100%*5 = .50",
+   "gives": 50.0
+  },
+  {
+   "row": 6157,
+   "kind": "off",
+   "step": "70 + 40 = 100",
+   "gives": 110.0
+  },
+  {
+   "row": 6256,
+   "kind": "off",
+   "step": "10 * 1,248 = 11,480",
+   "gives": 12480.0
+  },
+  {
+   "row": 6590,
+   "kind": "off",
+   "step": "1-2 = 96 - 70",
+   "gives": -1.0
+  },
+  {
+   "row": 6700,
+   "kind": "off",
+   "step": "2 / 12 = .125",
+   "gives": 0.166667
+  },
+  {
+   "row": 6713,
+   "kind": "off",
+   "step": "3 * (8/16) = 6",
+   "gives": 1.5
+  },
+  {
+   "row": 6760,
+   "kind": "off",
+   "step": "4+4+6 = 18 hot dogs",
+   "gives": 14.0
+  },
+  {
+   "row": 6812,
+   "kind": "off",
+   "step": "50-8 = 44",
+   "gives": 42.0
+  },
+  {
+   "row": 7146,
+   "kind": "scale",
+   "step": "9 teaspoons / 21 teaspoons * 100% = 42.857",
+   "gives": 0.428571
+  },
+  {
+   "row": 7178,
+   "kind": "off",
+   "step": "1152/ 1,536 = .5",
+   "gives": 0.75
+  },
+  {
+   "row": 7411,
+   "kind": "scale",
+   "step": "1.2 * 100% = 120 inches",
+   "gives": 1.2
+  },
+  {
+   "row": 7444,
+   "kind": "off",
+   "step": "14*20 = 140 minutes",
+   "gives": 280.0
+  },
+  {
+   "row": 7699,
+   "kind": "scale",
+   "step": "32 water type / 96 Pokemon * 100% = 33.333",
+   "gives": 0.333333
+  },
+  {
+   "row": 7883,
+   "kind": "off",
+   "step": "3/2 = 1.50+3.00",
+   "gives": 1.5
+  },
+  {
+   "row": 7974,
+   "kind": "off",
+   "step": "364 / 4 = 273",
+   "gives": 91.0
+  },
+  {
+   "row": 8497,
+   "kind": "off",
+   "step": "32 - 20 = 300",
+   "gives": 12.0
+  }
+ ]
+}

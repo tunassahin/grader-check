@@ -2,8 +2,9 @@
 
 from .cases import CASES, REFERENCES, TOL, Case, Reference, cases_for
 from .check import Result, check, table, write
+from .steps import Step, off, steps
 from .units import Verdict, grade, parse_quantity
 
-__all__ = ["CASES", "Case", "REFERENCES", "Reference", "Result", "TOL", "Verdict", "cases_for", "check", "grade", "parse_quantity",
-           "table", "write"]
-__version__ = "0.1.0"
+__all__ = ["CASES", "Case", "REFERENCES", "Reference", "Result", "Step", "TOL", "Verdict", "cases_for", "check", "grade", "off", "parse_quantity",
+           "steps", "table", "write"]
+__version__ = "0.2.0"

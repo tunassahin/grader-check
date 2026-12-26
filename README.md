@@ -2,7 +2,7 @@
 
 ![tests](https://github.com/tunassahin/grader-check/actions/workflows/tests.yml/badge.svg)
 
-When an AI model answers a thousand questions, a small program decides which answers are right. If that program is wrong, so is the score, and nobody notices. This tool tests the program.
+When an AI model answers a thousand questions, a small program decides which answers are right. If that program is wrong, so is the score, and nobody notices. This tool tests the program, and it can also check the arithmetic in the answer key.
 
 It takes 24 quantities from engineering, such as 87.97 N·m or 2.312 m², and writes each of them in up to 18 ways that are right: with a power of ten, in LaTeX, rounded, with a decimal comma, in kN·m instead of N·m. Then it writes up to 11 wrong replies that look right: the right number with the wrong unit, two answers at once, "less than 87.97". That makes 650 replies with a known verdict. A good grader accepts the first kind and refuses the second.
 
@@ -73,6 +73,32 @@ wrong: accepted 66 %
 
 `--wrap` is the sentence around the answer, for graders that need `\boxed{...}` or a certain last line. `--strict` exits with 1 if a wrong reply gets through, so it can run in CI.
 
+## Test the answer key
+
+A grader can be right and the key wrong. Many keys are worked solutions, and a slip in them costs every model the point that solves the question correctly. `grader-check steps` reads the calculations written in the solutions, works them out again and compares:
+
+```bash
+grader-check steps key.jsonl --field answer      # also .csv, .json, or one solution as text
+```
+
+```
+row 0: 1.887^(2.857) = 5.42   gives 6.13593
+row 2: 2*8 = 24 hours   gives 16
+4 steps read in 3 solutions: 2 add up, 2 don't, 0 differ by a power of ten or a factor of 60, 3600 or 3.6
+```
+
+It reads LaTeX and plain text, with powers, roots, fractions and units. Rounding is allowed for: 0.33 * 300 = 100 passes, 33 * 3 = 105 doesn't. If the two sides differ by a power of ten, 60, 3600 or 3.6, it may be a change of units (0.4 * 2 = 800 mm), so these are only counted; `--scale` prints them. Anything that can be read in two ways, such as 28 / 1/5 or 2L + 8 = 22, is left alone.
+
+To see how often the checker itself is wrong, I ran it on the 8,792 worked solutions of [GSM8K](https://github.com/openai/grade-school-math), which other people wrote:
+
+- It reads 26,028 calculations, about five of every six equals signs. The rest have letters in them or can't be read safely.
+- It calls 23 of them off. Read one by one, 20 contain a slip, such as 4200+3000 = 8600 or 14*20 = 140, and 3 are loose notation ("Weeks 1-2 = 96 - 70").
+- With one digit of a correct result changed so that it is more than 2 % off, it notices 97 % of 23,335 (`python studies/steps.py`, all numbers in [`studies/steps.json`](https://github.com/tunassahin/grader-check/blob/main/studies/steps.json)).
+
+That test wasn't blind either: the first version took 2L + 8 = 22 for a calculation, and I fixed what I saw there. It finds slips in arithmetic only. A wrong formula worked out correctly looks fine to it.
+
+New in 0.2.0. Until that version is on PyPI: `pip install git+https://github.com/tunassahin/grader-check`.
+
 ## Use the unit grader
 
 ```python
@@ -102,12 +128,13 @@ Next to the accuracy it reports `unclear`, the share of replies that a person sh
 | [`gradercheck/units.py`](https://github.com/tunassahin/grader-check/blob/main/gradercheck/units.py) | the grader that reads units |
 | [`gradercheck/graders.py`](https://github.com/tunassahin/grader-check/blob/main/gradercheck/graders.py) | the simple graders |
 | [`gradercheck/inspect_scorer.py`](https://github.com/tunassahin/grader-check/blob/main/gradercheck/inspect_scorer.py) | the unit grader as a scorer for Inspect AI |
+| [`gradercheck/steps.py`](https://github.com/tunassahin/grader-check/blob/main/gradercheck/steps.py) | the check of worked solutions |
 | [`gradercheck/check.py`](https://github.com/tunassahin/grader-check/blob/main/gradercheck/check.py) | counting |
 | [`studies/`](https://github.com/tunassahin/grader-check/tree/main/studies) | the published graders and the real replies, with their results |
 
 ## How it is checked
 
-107 tests. The conversion factors of the 24 quantities are compared with the unit table. 3,000 random quantities in random notation come back with the same value in SI units. Every right reply is also graded against all the other references, and none passes by accident. A reply of tens of thousands of characters or an exponent like 10^99999 is graded without hanging or crashing. The table above is computed in CI for the built-in graders; for the packages it is in [`studies/third_party.json`](https://github.com/tunassahin/grader-check/blob/main/studies/third_party.json), with the versions.
+160 tests. The conversion factors of the 24 quantities are compared with the unit table. 3,000 random quantities in random notation come back with the same value in SI units. Every right reply is also graded against all the other references, and none passes by accident. A reply of tens of thousands of characters or an exponent like 10^99999 is graded without hanging or crashing. For the worked solutions, 3,000 random calculations are accepted with the right result and refused with a wrong one. The table above is computed in CI for the built-in graders; for the packages it is in [`studies/third_party.json`](https://github.com/tunassahin/grader-check/blob/main/studies/third_party.json), with the versions.
 
 ## Others have looked at this
 
