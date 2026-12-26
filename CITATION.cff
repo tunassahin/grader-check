@@ -1,0 +1,20 @@
+cff-version: 1.2.0
+message: "If you use this software, please cite it as below."
+title: "grader-check: tests for the program that marks AI answers"
+abstract: "650 replies with a known verdict that test an automatic grader for engineering questions, a grader that reads units, and a check of the calculations written in worked answer keys."
+type: software
+authors:
+  - given-names: Tuna
+    family-names: Şahin
+    website: "https://tunasahin.com"
+version: 0.2.0
+license: MIT
+repository-code: "https://github.com/tunassahin/grader-check"
+url: "https://tunasahin.com/projects/grader-check/"
+keywords:
+  - evaluation
+  - benchmark
+  - answer key
+  - units
+  - engineering
+  - large language models
