@@ -21,14 +21,16 @@ def dims(text):
     ("psi", "kPa", 6.894757293168), ("t", "kg", 1e3), ("kNm", "N·m", 1e3), ("Nmm", "N·m", 1e-3), ("W/m2K", "W/(m²·K)", 1),
     ("W m^-2 K^-1", "W/m²/K", 1), ("kg·m²/s²", "J", 1), ("kilonewton metres", "N·m", 1e3), ("metres per second squared", "m/s²", 1),
     ("cubic millimetres", "mm³", 1), ("square metres", "m²", 1), ("newton-metres", "N·m", 1), ("percent", "%", 1),
-    ("W/(m²·°C)", "W/(m²·K)", 1), ("lb", "kg", 0.45359237), ("hp", "W", 745.6998715822702), ("kΩ", "V/A", 1e3), ("kcal", "J", 4184)])
+    ("W/(m²·°C)", "W/(m²·K)", 1), ("lb", "kg", 0.45359237), ("hp", "W", 745.6998715822702), ("kΩ", "V/A", 1e3), ("kcal", "J", 4184),
+    ("mcg", "mg", 1e-3), ("mL/hr", "L/h", 1e-3), ("cc", "mL", 1), ("mmHg", "Pa", 133.322387415), ("mcg/kg/min", "mg/kg/hr", 0.06),
+    ("mEq/L", "Eq/m³", 1), ("meq/L", "mEq/L", 1), ("micromol/L", "mmol/m³", 1), ("millimoles", "mol", 1e-3), ("mIU/L", "µIU/mL", 1), ("secs", "s", 1), ("mg/kg/day", "g/kg/day", 1e-3), ("IU", "mIU", 1e3)])
 def test_unit_factors(a, b, factor):
     (fa, da), (fb, db) = parse_unit(a), parse_unit(b)
     assert da == pytest.approx(db)
     assert fa / fb == pytest.approx(factor, rel=1e-12)
 
 
-@pytest.mark.parametrize("a, b", [("N", "N·m"), ("Hz", "rad/s"), ("MPa", "kN"), ("m/s", "m/s²"), ("W/(m·K)", "W/(m²·K)"), ("kg", "N"), ("°C", "K"), ("°C", "°F")])
+@pytest.mark.parametrize("a, b", [("N", "N·m"), ("Hz", "rad/s"), ("MPa", "kN"), ("m/s", "m/s²"), ("W/(m·K)", "W/(m²·K)"), ("kg", "N"), ("°C", "K"), ("°C", "°F"), ("mEq/L", "mmol/L"), ("IU", "mg"), ("mg/kg", "mg")])
 def test_units_of_different_kinds(a, b):
     assert dims(a) != dims(b)
 
@@ -135,3 +137,13 @@ def test_a_long_reply_is_graded_in_time(piece):
 @pytest.mark.parametrize("reply", ["12.5e99999 kN", "10^" + "9" * 5000, "12.5 mm^99999", "0 × 10^99999 kN"])
 def test_an_absurd_exponent_is_not_right_and_does_not_crash(reply):
     assert not grade(reply, 12.5, "kN").accepted
+
+
+@pytest.mark.parametrize("reply, number, unit, kind", [
+    ("5000 mcg", 5, "mg", "right"), ("5 mcg", 5, "mg", "wrong"), ("5 g", 5, "mg", "wrong"), ("5 mg", 5, "mg/kg", "wrong"),
+    ("125 mL/hr", 125, "mL/h", "right"), ("16 kPa", 120, "mmHg", "right"), ("1000 IU", 1000, "IU", "right"), ("5 IU", 5, "mg", "wrong"),
+    ("5 mEq/L", 5, "mmol/L", "unclear"), ("5 mmol/L", 5, "mEq/L", "unclear"),            # the same for K+, not for Ca2+
+    ("5 mOsm/kg", 5, "mmol/kg", "unclear"), ("5 mg/dose", 5, "mg", "unclear"), ("5 furlongs/h", 5, "km/h", "unclear"),
+    ("5 mg per dose", 5, "mg", "right"), ("5 and/or 5", 5, "mg", "right"), ("40 or 50 mOsm/kg", 40, "mmol/kg", "unclear")])
+def test_units_of_medicine_and_units_nobody_knows(reply, number, unit, kind):
+    assert grade(f"The answer is {reply}.", number, unit).kind == kind

@@ -38,7 +38,9 @@ SciBench gives the model the unit in the question and takes ±5 %, so the reply 
 
 - right: 0.08797 kN·m is accepted for 87.97 N·m
 - wrong: and it says why, for example "right number, wrong unit"
-- unclear: "42 or 85", "less than 42", or 1,234 where only 1.234 would fit. A person should look at these.
+- unclear: "42 or 85", "less than 42", a unit it can't read such as "5 mOsm/kg", or 1,234 where only 1.234 would fit. A person should look at these.
+
+It knows the units of engineering and, not released yet, the common ones of medicine. Those came from trying it on a few doses: 0.2.0 marks 5000 mcg wrong for 5 mg, and accepts 5 mEq/L for 5 mmol/L because it doesn't know the word. Until the next version is on PyPI: `pip install git+https://github.com/tunassahin/grader-check`.
 
 I wrote it and the list of replies, so 0 wrong answers on that list proves little. A better test are sentences that somebody else wrote. The [first SketchBench run](https://github.com/tunassahin/engineering-ai-evals/tree/main/results/gemini-3.5-flash-lite) has 300 replies of Gemini 3.5 Flash-Lite in which the two results are stated in prose and again in a last line that is easy to check. On 548 such sentences the reader agrees with the last line 545 times. In two of the other three the model gives two different values, and one sentence has no result in it. Against a reference that is 5 % off, or in MN instead of kN, it accepts none (`python studies/real_replies.py ../engineering-ai-evals results/gemini-3.5-flash-lite`).
 
@@ -98,7 +100,7 @@ To see how often the checker itself is wrong, I ran it on the 8,792 worked solut
 
 That test wasn't blind either: the first version took 2L + 8 = 22 for a calculation, and I fixed what I saw there. It finds slips in arithmetic only. A wrong formula worked out correctly looks fine to it.
 
-New in 0.2.0. Until that version is on PyPI: `pip install git+https://github.com/tunassahin/grader-check`.
+New in 0.2.0.
 
 ## Use the unit grader
 
@@ -135,7 +137,7 @@ Next to the accuracy it reports `unclear`, the share of replies that a person sh
 
 ## How it is checked
 
-160 tests. The conversion factors of the 24 quantities are compared with the unit table. 3,000 random quantities in random notation come back with the same value in SI units. Every right reply is also graded against all the other references, and none passes by accident. A reply of tens of thousands of characters or an exponent like 10^99999 is graded without hanging or crashing. For the worked solutions, 3,000 random calculations are accepted with the right result and refused with a wrong one. The table above is computed in CI for the built-in graders; for the packages it is in [`studies/third_party.json`](https://github.com/tunassahin/grader-check/blob/main/studies/third_party.json), with the versions.
+192 tests. The conversion factors of the 24 quantities are compared with the unit table. 3,000 random quantities in random notation come back with the same value in SI units. Every right reply is also graded against all the other references, and none passes by accident. A reply of tens of thousands of characters or an exponent like 10^99999 is graded without hanging or crashing. For the worked solutions, 3,000 random calculations are accepted with the right result and refused with a wrong one. The table above is computed in CI for the built-in graders; for the packages it is in [`studies/third_party.json`](https://github.com/tunassahin/grader-check/blob/main/studies/third_party.json), with the versions.
 
 ## Others have looked at this
 
@@ -145,7 +147,9 @@ For mathematics there is careful work on the same question, for example [From Ac
 
 - Plain numbers only. No ranges, vectors, matrices or formulas as answers.
 - A joule and a newton metre are the same unit for the program.
-- An unknown word after a number ("12 furlongs") is taken for text, not for a unit.
+- An unknown word after a number ("12 furlongs") is taken for text, not for a unit. With a slash in it ("12 furlongs/h") the reply is unclear.
+- mEq/L against mmol/L is unclear: they are equal for K⁺ and not for Ca²⁺, and the program doesn't know the ion.
+- It is made for marking test answers. Don't use it to check a real dose.
 - 88 °C counts as another kind of unit than 361 K. The offset is not converted.
 
 MIT licence.

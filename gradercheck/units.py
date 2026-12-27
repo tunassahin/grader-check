@@ -4,8 +4,9 @@
     grade("T = 42.7 kN·m", 42.68, "N·m")                ->  wrong unit
     grade("42.7 or 85.4 N·m", 42.68, "N·m")             ->  unclear
 
-There are three verdicts, not two. A reply with two different answers, a limit ("less than ...")
-or a comma that only fits as a decimal comma (1,234 for 1.234) is "unclear": a person should look.
+There are three verdicts, not two. A reply with two different answers, a limit ("less than ..."), a unit
+that nobody taught it (5 mOsm/kg) or a comma that only fits as a decimal comma (1,234 for 1.234) is
+"unclear": a person should look.
 
 assets/js/calc-grader.js on tunasahin.com is a line-by-line port of this file.
 """
@@ -19,8 +20,9 @@ from dataclasses import dataclass
 # --- units ----------------------------------------------------------------------------
 
 # An angle counts, so 25 Hz is not 25 rad/s. A temperature in °C or °F is not one in K either, but
-# W/(m²·°C) is W/(m²·K): next to other units a degree is only a difference (see read_unit).
-DIMS = ("m", "kg", "s", "A", "K", "mol", "rad", "degC", "degF")
+# W/(m²·°C) is W/(m²·K): next to other units a degree is only a difference (see read_unit). Equivalents
+# (Eq) and moles differ by the charge of the ion, and an IU is defined for each substance separately.
+DIMS = ("m", "kg", "s", "A", "K", "mol", "rad", "degC", "degF", "Eq", "IU")
 
 
 def _u(factor: float, **powers: float) -> tuple:
@@ -33,6 +35,7 @@ UNITS = {
     "W": _u(1, kg=1, m=2, s=-3), "Hz": _u(1, s=-1), "V": _u(1, kg=1, m=2, s=-3, A=-1), "L": _u(1e-3, m=3),
     "l": _u(1e-3, m=3), "bar": _u(1e5, kg=1, m=-1, s=-2),
     "Ω": _u(1, kg=1, m=2, s=-3, A=-2), "cal": _u(4.184, kg=1, m=2, s=-2),
+    "Eq": _u(1, Eq=1), "IU": _u(1, IU=1),
 }
 PLAIN = {                                                  # these take no prefix
     "min": _u(60, s=1), "h": _u(3600, s=1), "t": _u(1000, kg=1), "deg": _u(math.pi / 180, rad=1),
@@ -40,11 +43,13 @@ PLAIN = {                                                  # these take no prefi
     "%": _u(0.01), "psi": _u(6894.757293168, kg=1, m=-1, s=-2), "lbf": _u(4.4482216152605, kg=1, m=1, s=-2),
     "inch": _u(0.0254, m=1), "ft": _u(0.3048, m=1), "lb": _u(0.45359237, kg=1), "kgf": _u(9.80665, kg=1, m=1, s=-2),
     "hp": _u(745.6998715822702, kg=1, m=2, s=-3), "atm": _u(101325, kg=1, m=-1, s=-2), "°C": _u(1, degC=1), "°F": _u(1, degF=1),
+    "day": _u(86400, s=1), "meq": _u(1e-3, Eq=1), "mcg": _u(1e-9, kg=1), "cc": _u(1e-6, m=3), "mmHg": _u(133.322387415, kg=1, m=-1, s=-2),
 }
 PREFIX = {"p": 1e-12, "n": 1e-9, "µ": 1e-6, "u": 1e-6, "m": 1e-3, "c": 1e-2, "d": 1e-1, "k": 1e3, "M": 1e6, "G": 1e9, "T": 1e12}
 WORDS = {"metre": "m", "meter": "m", "gram": "g", "second": "s", "newton": "N", "pascal": "Pa", "joule": "J", "watt": "W",
          "hertz": "Hz", "litre": "L", "liter": "L", "kelvin": "K", "radian": "rad", "degree": "deg", "minute": "min",
-         "hour": "h", "tonne": "t", "percent": "%", "bar": "bar", "volt": "V", "ampere": "A", "inche": "inch", "ohm": "Ω", "pound": "lb"}
+         "hour": "h", "tonne": "t", "percent": "%", "bar": "bar", "volt": "V", "ampere": "A", "inche": "inch", "ohm": "Ω", "pound": "lb",
+         "sec": "s", "min": "min", "hr": "h", "day": "day", "mol": "mol", "mole": "mol"}
 WORD_PREFIX = {"micro": 1e-6, "milli": 1e-3, "centi": 1e-2, "kilo": 1e3, "mega": 1e6, "giga": 1e9}
 
 
@@ -118,9 +123,9 @@ def read_unit(text: str) -> tuple[tuple | None, int]:
                 unit = _times(unit or (1.0, (0.0,) * len(DIMS)), last)
             power_next, end = 1.0, m.end()
         at = m.end()
-    if unit and any(unit[1][:7]):                              # W/(m²·°C) and W/(m²·°F)
+    if unit and any((*unit[1][:7], *unit[1][9:])):                            # W/(m²·°C) and W/(m²·°F)
         f, d = unit
-        unit = f * (5 / 9) ** d[8], (*d[:4], d[4] + d[7] + d[8], *d[5:7], 0.0, 0.0)
+        unit = f * (5 / 9) ** d[8], (*d[:4], d[4] + d[7] + d[8], *d[5:7], 0.0, 0.0, *d[9:])
     return unit, end
 
 
@@ -177,6 +182,8 @@ def values(sign: str, digits: str, exponent: str | None) -> list[float]:
 _MARK = re.compile(r"answer\s*(?:is|:|=)?\s*:?", re.I)
 _JOIN = re.compile(r"\s*(?:or|and|to|-|–|,|±)\s*$", re.I)
 _BELOW = re.compile(r"\s?/\s?(\d+(?:\.\d+)?)(?![\w.])")
+_STRANGE = re.compile(r"\s?(?!(?:and/or|n/a|w/o)\b)[A-Za-zµΩ°%]+/[A-Za-zµΩ]", re.I)       # "5 mOsm/kg": none of it was read
+_CUT_OFF = re.compile(r"\s?/\s?[A-Za-zµΩ]")                                                  # "5 mg/dose": only the mg was read
 _HEDGE = re.compile(r"(?:less than|more than|greater than|smaller than|at least|at most|up to|below|above|under|over|between|from|not|[<>≤≥±])\s*$", re.I)
 
 
@@ -185,6 +192,7 @@ class Found:
     values: tuple            # one number, or two if the comma is ambiguous
     unit: tuple | None       # (factor, dimensions)
     hedged: bool
+    strange: bool = False    # a unit follows that we can't read, or only half of it
 
 
 @dataclass(frozen=True)
@@ -226,12 +234,13 @@ def quantities(text: str) -> list[Found]:
         if (below := _BELOW.match(text, stop)) and float(below[1]):          # 56/3
             read, stop = [v / float(below[1]) for v in read], below.end()
         unit, end = read_unit(text[stop:])
-        out.append((Found(tuple(read), unit, bool(_HEDGE.search(text[max(0, m.start() - 40):m.start()]))), m.start(), stop + end))
+        strange = bool((_CUT_OFF if unit else _STRANGE).match(text, stop + end))
+        out.append((Found(tuple(read), unit, bool(_HEDGE.search(text[max(0, m.start() - 40):m.start()])), strange), m.start(), stop + end))
         at = stop + end
     for i in range(len(out) - 2, -1, -1):                     # "42 or 85 N", "40 to 45 N": the unit belongs to both
         (f, start, end), (after, begin, _) = out[i], out[i + 1]
         if f.unit is None and after.unit and _JOIN.match(text[end:begin]):
-            out[i] = (Found(f.values, after.unit, f.hedged), start, end)
+            out[i] = (Found(f.values, after.unit, f.hedged, after.strange), start, end)
     return [f for f, _, _ in out]
 
 
@@ -246,6 +255,10 @@ def parse_quantity(text: str) -> tuple[float, str]:
     if unit:
         parse_unit(unit)                                       # fails now and not in the middle of a run
     return read[0], unit
+
+
+def _as_moles(d: tuple) -> tuple:
+    return (*d[:5], d[5] + d[9], *d[6:9], d[10])
 
 
 def grade(reply: str, reference: float, unit: str, tol: float = 0.02, need_unit: bool = False) -> Verdict:
@@ -263,7 +276,11 @@ def grade(reply: str, reference: float, unit: str, tol: float = 0.02, need_unit:
         return Verdict("unclear", "several different answers")
     if any(f.hedged for f in pool):
         return Verdict("unclear", "a limit, not an answer")
+    if any(f.strange for f in pool):
+        return Verdict("unclear", "a unit I don't know")
     f, x = pool[0], si[0]
+    if f.unit and f.unit[1] != asked[1] and _as_moles(f.unit[1]) == _as_moles(asked[1]):
+        return Verdict("unclear", "equivalents and moles differ by the charge")
     if f.unit and f.unit[1] != asked[1]:
         return Verdict("wrong", "a unit of another kind")
     hits = [close(v, want) for v in x]
