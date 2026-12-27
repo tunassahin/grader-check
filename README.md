@@ -131,7 +131,7 @@ from gradercheck import grade
 grade("The torque is 0.088 kN·m.", 87.97, "N·m")     # Verdict(kind='right', note='written in another unit')
 ```
 
-It is also a scorer for [Inspect AI](https://inspect.aisi.org.uk). The target is the number with its unit:
+It is also a scorer for [Inspect AI](https://inspect.aisi.org.uk), and since 27 December 2026 it is [in their list of extensions](https://github.com/UKGovernmentBEIS/inspect_ai/pull/7615). The target is the number with its unit:
 
 ```python
 from gradercheck.inspect_scorer import quantity
