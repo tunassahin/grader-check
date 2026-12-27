@@ -102,6 +102,28 @@ That test wasn't blind either: the first version took 2L + 8 = 22 for a calculat
 
 New in 0.2.0.
 
+## Does a multiple-choice test contradict itself?
+
+`grader-check choices` needs to know nothing about the subject. It looks for four things: an option that is there twice, the same question with two different answers, a range that a spreadsheet turned into a date, and a key that points nowhere.
+
+```bash
+grader-check choices test.csv --question question --options a,b,c,d --key answer
+grader-check choices test.jsonl --question passage,question --options options --key label     # one column with a list
+```
+
+This is part of the output for the 4,183 validation questions of [MedMCQA](https://huggingface.co/datasets/openlifescienceai/medmcqa), exam questions in medicine:
+
+```
+row 1406: the same option twice: 2 × 'Petechial rash', marked right
+row 455 and 2966: same question, other answer: '20 mg doxycycline' or '60 mg doxycycline'
+row 2014: a range turned into a date?: 3-Jan, 10-May, 15-Oct
+4183 questions: 21 with an option twice (in 4 it is the right one), 1 pairs with conflicting keys, 5 with a date for a range, 0 keys that can't be used
+```
+
+If the right option is there twice, a model can pick the right words and lose the point. A person should read what it finds: two questions with the same text can belong to different pictures. It only sees contradictions, so a test that passes can still have a wrong key. I wrote the rules after finding these four by hand in MedMCQA.
+
+Not released yet: `pip install git+https://github.com/tunassahin/grader-check`.
+
 ## Use the unit grader
 
 ```python
@@ -137,7 +159,7 @@ Next to the accuracy it reports `unclear`, the share of replies that a person sh
 
 ## How it is checked
 
-192 tests. The conversion factors of the 24 quantities are compared with the unit table. 3,000 random quantities in random notation come back with the same value in SI units. Every right reply is also graded against all the other references, and none passes by accident. A reply of tens of thousands of characters or an exponent like 10^99999 is graded without hanging or crashing. For the worked solutions, 3,000 random calculations are accepted with the right result and refused with a wrong one. The table above is computed in CI for the built-in graders; for the packages it is in [`studies/third_party.json`](https://github.com/tunassahin/grader-check/blob/main/studies/third_party.json), with the versions.
+215 tests. The conversion factors of the 24 quantities are compared with the unit table. 3,000 random quantities in random notation come back with the same value in SI units. Every right reply is also graded against all the other references, and none passes by accident. A reply of tens of thousands of characters or an exponent like 10^99999 is graded without hanging or crashing. For the worked solutions, 3,000 random calculations are accepted with the right result and refused with a wrong one. The table above is computed in CI for the built-in graders; for the packages it is in [`studies/third_party.json`](https://github.com/tunassahin/grader-check/blob/main/studies/third_party.json), with the versions.
 
 ## Others have looked at this
 

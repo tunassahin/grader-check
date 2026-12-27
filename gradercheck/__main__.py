@@ -4,6 +4,8 @@
     grader-check my_grader.py                      a file with  grade(reply, number, unit) -> bool
     grader-check my_grader.py --wrap "ANSWER: {answer}" --mistakes 10
     grader-check steps key.jsonl --field answer    do the calculations in worked solutions add up?
+    grader-check choices test.csv --question q --options a,b,c,d --key answer
+                                                   does a multiple-choice test contradict itself?
 """
 
 from __future__ import annotations
@@ -16,6 +18,7 @@ import sys
 from pathlib import Path
 
 from .check import SENTENCE, check, table
+from .choices import Question, contradictions, read_key
 from .graders import BUILT_IN
 from .steps import TOL, steps
 
@@ -31,27 +34,79 @@ def load(path: str):
     return module.grade
 
 
-def solutions(path: str, field: str | None) -> list[tuple[str, str]]:
-    """(where, text) for every worked solution: .jsonl, .json with a list, .csv, or one solution as plain text."""
+def rows_of(path: str) -> list[dict]:
+    """The rows of a .jsonl, .json (a list) or .csv file."""
     file = Path(path)
     kind = file.suffix.lower()
-    if kind not in (".jsonl", ".json", ".csv"):
-        return [(file.name, file.read_text(encoding="utf-8"))]
-    if not field:
-        raise ValueError("--field is needed: the name of the column with the worked solution")
     if kind == ".csv":
         csv.field_size_limit(2**31 - 1)
         with file.open(encoding="utf-8-sig", newline="") as f:
             rows = list(csv.DictReader(f))
     elif kind == ".jsonl":
-        rows = [json.loads(line) for line in file.read_text(encoding="utf-8").splitlines() if line.strip()]
-    else:
+        rows = [json.loads(line) for line in file.read_text(encoding="utf-8").split("\n") if line.strip()]
+    elif kind == ".json":
         rows = json.loads(file.read_text(encoding="utf-8"))
+    else:
+        raise ValueError(f"{path} is not a .jsonl, .json or .csv file")
     if not isinstance(rows, list) or not all(isinstance(r, dict) for r in rows):
         raise ValueError(f"{path} is not a list of rows")
+    return rows
+
+
+def solutions(path: str, field: str | None) -> list[tuple[str, str]]:
+    """(where, text) for every worked solution: .jsonl, .json with a list, .csv, or one solution as plain text."""
+    file = Path(path)
+    if file.suffix.lower() not in (".jsonl", ".json", ".csv"):
+        return [(file.name, file.read_text(encoding="utf-8"))]
+    if not field:
+        raise ValueError("--field is needed: the name of the column with the worked solution")
+    rows = rows_of(path)
     if not any(field in r for r in rows):
         raise ValueError(f"no row has a field {field!r}")
     return [(f"row {i}", str(r.get(field) or "")) for i, r in enumerate(rows)]
+
+
+def questions_of(path: str, text: str, options: str, key: str, first: int) -> list[Question]:
+    rows, texts, names = rows_of(path), text.split(","), options.split(",")
+    for name in (*texts, *names, key):
+        if not any(name in r for r in rows):
+            raise ValueError(f"no row has a field {name!r}")
+    out = []
+    for r in rows:
+        o = r.get(names[0]) if len(names) == 1 else [r.get(n) for n in names]
+        o = tuple("" if x is None else str(x) for x in (o.values() if isinstance(o, dict) else o or ()))
+        out.append(Question("\n".join(str(r.get(t) or "") for t in texts), o, read_key(r.get(key), o, first)))
+    return out
+
+
+def check_choices(argv: list[str]) -> int:
+    p = argparse.ArgumentParser(prog="grader-check choices", description="Does a multiple-choice test contradict itself? Finds options that are "
+                                "there twice, the same question with different answers, ranges that a spreadsheet turned into dates, and keys that "
+                                "point nowhere. Rows are counted from 0.")
+    p.add_argument("file", help=".jsonl, .json or .csv")
+    p.add_argument("--question", required=True, help="the column with the question; several, if a passage belongs to it: passage,question")
+    p.add_argument("--options", required=True, help="the columns with the options (a,b,c,d), or one column that holds a list")
+    p.add_argument("--key", required=True, help="the column with the right answer: a letter, a number or the text of the option")
+    p.add_argument("--first", type=int, default=0, choices=(0, 1), help="the number of the first option, if the key is a number (default 0)")
+    p.add_argument("--show", type=int, default=20, metavar="N", help="print at most N findings of each kind (default 20)")
+    p.add_argument("--strict", action="store_true", help="exit with 1 if a right option is there twice, two keys conflict or a key points nowhere")
+    a = p.parse_args(argv)
+    try:
+        questions = questions_of(a.file, a.question, a.options, a.key, a.first)
+    except (OSError, ValueError) as e:
+        p.error(str(e))
+    found = contradictions(questions)
+    say = {"twice": "the same option twice", "conflict": "same question, other answer", "date": "a range turned into a date?", "key": "key"}
+    for k in say:
+        for f in [f for f in found if f.kind == k][:a.show]:
+            print(f"row {' and '.join(map(str, f.rows))}: {say[f.kind]}: {f.note}")
+        if (rest := sum(f.kind == k for f in found) - a.show) > 0:
+            print(f"... and {rest} more: {say[k]}")
+    n = {k: sum(f.kind == k for f in found) for k in say}
+    marked = len({f.rows for f in found if f.marked})
+    print(f"{len(questions)} questions: {len({f.rows for f in found if f.kind == 'twice'})} with an option twice (in {marked} it is the right one), "
+          f"{n['conflict']} pairs with conflicting keys, {n['date']} with a date for a range, {n['key']} keys that can't be used")
+    return 1 if a.strict and (marked or n["conflict"] or n["key"]) else 0
 
 
 def check_steps(argv: list[str]) -> int:
@@ -82,6 +137,8 @@ def main(argv: list[str] | None = None) -> int:
     argv = sys.argv[1:] if argv is None else argv
     if argv[:1] == ["steps"]:
         return check_steps(argv[1:])
+    if argv[:1] == ["choices"]:
+        return check_choices(argv[1:])
     p = argparse.ArgumentParser(prog="grader-check", description=__doc__,
                                 formatter_class=argparse.RawDescriptionHelpFormatter)
     p.add_argument("file", nargs="?")

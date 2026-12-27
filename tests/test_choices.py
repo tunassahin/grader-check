@@ -1,0 +1,74 @@
+import json
+
+import pytest
+
+from gradercheck.__main__ import main
+from gradercheck.choices import Question, contradictions, read_key
+
+
+def kinds(*questions):
+    return [f.kind for f in contradictions([Question(*q) for q in questions])]
+
+
+def test_an_option_that_is_there_twice():
+    a, b = contradictions([Question("q", ("88 N", "88  N.", "90 N"), 1), Question("r", ("1", "2", "2"), 0)])
+    assert (a.kind, a.marked, b.kind, b.marked) == ("twice", True, "twice", False)
+
+
+def test_capitals_and_empty_options_are_not_the_same():
+    assert kinds(("voltage", ("5 mV", "5 MV"), 0)) == []
+    assert kinds(("q", ("yes", "no", "", ""), 0)) == []
+
+
+def test_labels_are_not_part_of_the_option():
+    assert kinds(("q", ("(A)5", "(B) 6", "(C)5"), 1)) == ["twice"] and kinds(("q", ("A. 5", "B. 6", "C. 5"), 1)) == ["twice"]
+    assert kinds(("q", ("(A) 5", "(A) 5 or 6", "7"), 1)) == []
+
+
+def test_the_same_question_with_two_answers():
+    o = ("20 mg", "60 mg", "80 mg")
+    assert kinds(("The dose is", o, 0), ("the  dose is:", o, 1)) == ["conflict"]
+    assert kinds(("The dose is", o, 0), ("the dose is:", ("80 mg", "20 mg"), 1)) == []          # same answer at another place
+    assert kinds(("The dose is", o, 0), ("The dose is", ("5 mg", "60 mg"), 1)) == []            # 20 mg isn't on offer there
+    assert kinds(("", o, 0), ("", o, 1)) == []                                                   # no text to compare
+
+
+def test_ranges_turned_into_dates():
+    assert kinds(("fibres", ("3-Jan", "10-May", "15-75"), 0)) == ["date"]
+    assert kinds(("size in mm", ("0-0.5", "1.5-2.5", "2-Jan"), 0)) == ["date"]
+    assert kinds(("World AIDS Day", ("1-Dec", "New Year", "Easter"), 0)) == []
+
+
+@pytest.mark.parametrize("key, options", [(None, ("a", "b")), (2, ("a", "b")), (-1, ("a", "b")), (1, ("a", ""))])
+def test_a_key_that_points_nowhere(key, options):
+    assert kinds(("q", options, key)) == ["key"]
+
+
+@pytest.mark.parametrize("value, first, want", [("C", 0, 2), ("(b)", 0, 1), ("d.", 0, 3), (1, 0, 1), ("1", 1, 0), (2.0, 0, 2), ("green", 0, 1),
+                                                ("", 0, None), (None, 0, None), ("blue-green", 0, None), (["C"], 0, 2), (["A", "C"], 0, None)])
+def test_reading_the_key(value, first, want):
+    assert read_key(value, ("red", "green", "blue", "7"), first) == want
+
+
+def test_command_line(tmp_path, capsys):
+    rows = [{"p": "Text.", "q": "Which?", "o": ["x", "y", "x"], "k": "A"}, {"p": "Text.", "q": "Which?", "o": ["x", "y"], "k": "B"},
+            {"p": "Another text.", "q": "Which?", "o": ["x", "y"], "k": "B"}]
+    f = tmp_path / "t.jsonl"
+    f.write_text("\n".join(map(json.dumps, rows)), encoding="utf-8")
+    args = ["choices", str(f), "--question", "p,q", "--options", "o", "--key", "k"]
+    assert main(args) == 0 and main([*args, "--strict"]) == 1
+    out = capsys.readouterr().out
+    assert "row 0 and 1: same question, other answer: 'x' or 'y'" in out and "row 0: the same option twice: 2 × 'x', marked right" in out
+    c = tmp_path / "t.csv"
+    c.write_text("q,a,b,k\nWhich?,1,2,1\nWhat?,3,4,2\n", encoding="utf-8")
+    assert main(["choices", str(c), "--question", "q", "--options", "a,b", "--key", "k", "--first", "1", "--strict"]) == 0
+    with pytest.raises(SystemExit):
+        main(["choices", str(c), "--question", "nope", "--options", "a,b", "--key", "k"])
+
+
+def test_a_long_list_is_cut(tmp_path, capsys):
+    f = tmp_path / "t.json"
+    f.write_text(json.dumps([{"q": str(i), "o": ["x", "y"], "k": "?"} for i in range(50)]), encoding="utf-8")
+    main(["choices", str(f), "--question", "q", "--options", "o", "--key", "k", "--show", "3"])
+    out = capsys.readouterr().out.splitlines()
+    assert len(out) == 5 and "47 more" in out[3] and "50 keys that can't be used" in out[4]
