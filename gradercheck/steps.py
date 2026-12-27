@@ -40,7 +40,7 @@ class Step:
 _RELATION = re.compile(r"(?<![<>=!:])=(?!=)|≈|≅|≃|\\simeq|\\cong|\\doteq")
 _BREAK = re.compile(r"\n|\\n(?![a-z])|\\\\(?![a-z])|;|&|<<|>>|[<>≤≥≠→⇒]|\\(?:le|ge|leq|geq|neq|to|implies|Rightarrow|rightarrow|quad|qquad)\b|\\[\[\]]")
 _LEX = re.compile(r"""
-    (?P<num>(?:\d{1,3}(?:,\d{3})+(?![\d])|\d+)(?:\.\d+)?|\.\d+)(?P<exp>[eE][-+]?\d+(?![\w.]))?
+    (?P<num>(?:\d{1,3}(?:,\d{3})+(?![\d])|\d+)(?:\.\d+)?|\.\d+)(?P<exp>[eE][-+]?\d+(?!\w|\.\d))?
   | (?P<op>\*\*|[-+*/^×·÷])
   | (?P<lp>[(\[{]) | (?P<rp>[)\]}])
   | (?P<cmd>\\[A-Za-z]+)
@@ -114,8 +114,10 @@ def _tokens(s: str) -> list[_Token]:
         kind, text, end = m.lastgroup, m[0], m.end()
         if kind == "exp":
             kind = "num"
-        if kind == "num":
-            scale = 10.0 ** int(m["exp"][1:]) if m["exp"] and abs(int(m["exp"][1:])) < 300 else 1.0
+        if kind == "num" and m["exp"] and (len(m["exp"]) > 5 or abs(int(m["exp"][1:])) > 300):
+            out.append(_Token("bad", text, at, end))                           # too large or too small to work with
+        elif kind == "num":
+            scale = 10.0 ** int(m["exp"][1:]) if m["exp"] else 1.0
             digits = m["num"]
             out.append(_Token("num", text, at, end, float(digits.replace(",", "")) * scale, (_half(digits) if "." in digits else 0.0) * scale))
         elif kind == "word" and text == "π":
@@ -192,9 +194,11 @@ class _Reader:
             if divide:
                 if w == 0:
                     raise _No
-                v, e = v / w, e / abs(w) + abs(v) * f / w ** 2
+                v, e = v / w, e / abs(w) + abs(v) * (f / abs(w)) / abs(w)
             else:
                 v, e = v * w, abs(v) * f + abs(w) * e
+            if not math.isfinite(v) or not math.isfinite(e):
+                raise _No
             self.operations += 1
         return v, e
 
@@ -271,7 +275,7 @@ class _Reader:
             if b[0] == 0:
                 raise _No
             self.operations += 1
-            v = a[0] / b[0], a[1] / abs(b[0]) + abs(a[0]) * b[1] / b[0] ** 2
+            v = a[0] / b[0], a[1] / abs(b[0]) + abs(a[0]) * (b[1] / abs(b[0])) / abs(b[0])
         elif t.kind == "func":
             self.at += 1
             v = self.numeric(_FUNCTIONS[t.text], self.group())
@@ -359,10 +363,12 @@ def _right(s: str) -> tuple[float, float, str, bool, bool] | None:
     if not r.operations and (m := next((t for t in tokens[:2] if t.kind == "num"), None)):
         digits = re.match(r"[\d.,]*\d", m.text)
         if digits and "." not in m.text:
-            e = min(_half(digits[0]), 0.01 * abs(v) + 0.5) * (0.01 if percent else 1)
+            scale = 10.0 ** int(x[1]) if (x := re.search(r"[eE]([-+]?\d+)$", m.text)) else 1.0
+            e = min(_half(digits[0]) * scale, 0.01 * abs(v) + 0.5) * (0.01 if percent else 1)
     return v, e, _show(s[tokens[0].start:last.end]), percent, r.doubt
 
 
+_ONLY_PERCENT = re.compile(r"[-+]?\s*[\d.,]+\s*%(?:\s*[-+]\s*[\d.,]+\s*%)+")                 # 50% + 50%
 _POWER_OF_TEN = re.compile(r"[-+]?(?:[\d.,]+\s*[×*·]\s*)?10\^\(?[-+]?\d+\)?(?:\s*[A-Za-zµΩ°][^=]*)?")
 SCALES = (60.0, 3600.0, 3.6, 1000 / 3600 * 60)
 
@@ -388,7 +394,7 @@ def steps(text: str, tol: float = TOL) -> list[Step]:
                 continue
             (v, e, shown, doubt), (w, f, said, percent, doubt_too) = left, right
             kind = "off"
-            for stated, half in ((w, f), (100 * w, 100 * f)) if percent else ((w, f),):
+            for stated, half in ((w, f), (100 * w, 100 * f)) if percent and not _ONLY_PERCENT.fullmatch(shown) else ((w, f),):
                 if abs(v - stated) <= e + half + tol * max(abs(v), abs(stated)) + 1e-12:
                     kind = "ok"
                 elif kind == "off" and v and stated and _is_scale(stated / v, tol + e / abs(v) + half / abs(stated)):

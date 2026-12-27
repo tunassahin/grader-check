@@ -5,7 +5,7 @@ import time
 import pytest
 
 from gradercheck import grade
-from gradercheck.units import PREFIX, UNITS, final_part, parse_unit, quantities, read_unit, tidy
+from gradercheck.units import PREFIX, UNITS, final_part, parse_quantity, parse_unit, quantities, read_unit, tidy
 
 L, M, T, A, K, N_, R = range(7)
 
@@ -147,3 +147,24 @@ def test_an_absurd_exponent_is_not_right_and_does_not_crash(reply):
     ("5 mg per dose", 5, "mg", "right"), ("5 and/or 5", 5, "mg", "right"), ("40 or 50 mOsm/kg", 40, "mmol/kg", "unclear")])
 def test_units_of_medicine_and_units_nobody_knows(reply, number, unit, kind):
     assert grade(f"The answer is {reply}.", number, unit).kind == kind
+
+
+@pytest.mark.parametrize("reply, number, unit, verdict", [
+    ("0,0001 mg", 0.0, "mg", "wrong"), ("0,0001 mg", 0.0001, "mg", "right"), ("1,2345 m", 1.2345, "m", "right"),
+    ("1 234,5 mg", 1234.5, "kg", "wrong"), ("1 234,5 mg", 1234.5, "mg", "right"),
+    ("10³ m", 3, "m", "wrong"), ("10³ m", 1000, "m", "right"), ("1 × 10 ^ 3 m", 1000, "m", "right"), ("$10^{-3}$ m", 1, "mm", "right"),
+    ("-10^3 N", 1000, "N", "wrong"), ("10^999 N", 1000, "N", "wrong"),
+    ("1 mg/5 mL", 1, "mg", "wrong"), ("1 mg/5 mL", 5, "mL", "wrong"), ("1 mg/5 mL", 0.2, "mg/mL", "right"), ("10 mg per 5 mL", 2, "mg/mL", "right"),
+    ("80 km/1 h", 80, "km/h", "right"), ("5 mg per 2 tablets", 5, "mg", "unclear"), ("100 N/2", 100, "N", "unclear"), ("16 kN / 18 kN", 16, "kN", "unclear"),
+    ("1 (m/s)·s", 1, "m/s²", "wrong"), ("1 (m/s)·s", 1, "m", "right"), ("4 (m/s)^2", 4, "m²/s²", "right"), ("4 (m/s)^2", 4, "m/s", "wrong"),
+    ("12 (m/s)/s", 12, "m/s²", "right"), ("5 J/(kg·K)", 5, "J/kg·K", "right"),
+    ("5‰", 5, "%", "wrong"), ("5‰", 0.5, "%", "right"),
+    ("0.98 m", 1, "m", "right"), ("1.02 m", 1, "m", "right"), ("1.0201 m", 1, "m", "wrong"),
+    ("1 m or 2 kg", 1, "m", "unclear"), ("3 m in 2 s", 3, "m", "right"),
+])
+def test_found_by_an_independent_check(reply, number, unit, verdict):
+    assert grade(reply, number, unit).kind == verdict
+
+
+def test_a_power_in_the_reference():
+    assert parse_quantity("10^3 m") == (1000.0, "m")

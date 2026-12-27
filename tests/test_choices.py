@@ -72,3 +72,12 @@ def test_a_long_list_is_cut(tmp_path, capsys):
     main(["choices", str(f), "--question", "q", "--options", "o", "--key", "k", "--show", "3"])
     out = capsys.readouterr().out.splitlines()
     assert len(out) == 5 and "47 more" in out[3] and "50 keys that can't be used" in out[4]
+
+
+def test_millivolt_and_megavolt():
+    def n(*questions):
+        return sum(f.kind == "conflict" for f in contradictions([Question(*q) for q in questions]))
+    assert n(("Which is a millivolt?", ("mV", "MV"), 0), ("Which is a millivolt?", ("mV", "MV"), 1)) == 1
+    assert n(("1 mV in V", ("0.001", "1000000"), 0), ("1 MV in V", ("0.001", "1000000"), 1)) == 0
+    assert n(("The answer in Min?", ("Yes", "No"), 0), ("the Answer in min", ("yes", "no"), 1)) == 1
+    assert n(("Is it?", ("Yes", "No"), 0), ("is it", ("yes", "no"), 0)) == 0

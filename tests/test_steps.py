@@ -122,3 +122,12 @@ def test_command_line(tmp_path, capsys):
     for wrong in (["steps", str(f)], ["steps", str(f), "--field", "nope"], ["steps", str(tmp_path / "none.csv"), "--field", "answer"]):
         with pytest.raises(SystemExit):
             main(wrong)
+
+
+@pytest.mark.parametrize("text, kind", [
+    ("50% + 50% = 1%", "scale"), ("50% + 50% = 100%", "ok"), ("1/2 = 50%", "ok"), ("1/2 * 100 = 50%", "ok"),
+    ("1/4 = 0.001", "off"), ("1/4 = 1e-3", "off"), ("1/4 = 2.5e-1", "ok"), ("3*4 = 1e1", "off"),
+    ("1/1e-200 = 1e200", "ok"), ("1e200/1e-200 = 5", None), ("1e300*2 = 2", "scale"), ("1e999*2 = 2", None), ("1+1 = 2e3.", "scale"), ("1500*2 = 3e3.", "ok"),
+])
+def test_found_by_an_independent_check(text, kind):
+    assert [s.kind for s in steps(text)] == ([kind] if kind else [])

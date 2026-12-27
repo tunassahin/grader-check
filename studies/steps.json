@@ -2,19 +2,19 @@
  "solutions": 8792,
  "equals signs": 31133,
  "steps": {
-  "ok": 25987,
+  "ok": 26008,
   "scale": 18,
   "off": 23
  },
  "planted": {
-  "less, not read": 8,
-  "less, off": 475,
-  "less, ok": 2064,
-  "less, scale": 4,
-  "more than 2 %, not read": 463,
-  "more than 2 %, off": 21654,
-  "more than 2 %, ok": 242,
-  "more than 2 %, scale": 976
+  "less, not read": 3,
+  "less, off": 467,
+  "less, ok": 2071,
+  "less, scale": 3,
+  "more than 2 %, not read": 470,
+  "more than 2 %, off": 21703,
+  "more than 2 %, ok": 241,
+  "more than 2 %, scale": 949
  },
  "flagged": [
   {

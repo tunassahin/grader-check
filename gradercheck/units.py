@@ -15,7 +15,7 @@ from __future__ import annotations
 
 import math
 import re
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 
 # --- units ----------------------------------------------------------------------------
 
@@ -40,7 +40,7 @@ UNITS = {
 PLAIN = {                                                  # these take no prefix
     "min": _u(60, s=1), "h": _u(3600, s=1), "t": _u(1000, kg=1), "deg": _u(math.pi / 180, rad=1),
     "°": _u(math.pi / 180, rad=1), "rev": _u(2 * math.pi, rad=1), "rpm": _u(2 * math.pi / 60, rad=1, s=-1),
-    "%": _u(0.01), "psi": _u(6894.757293168, kg=1, m=-1, s=-2), "lbf": _u(4.4482216152605, kg=1, m=1, s=-2),
+    "%": _u(0.01), "‰": _u(0.001), "psi": _u(6894.757293168, kg=1, m=-1, s=-2), "lbf": _u(4.4482216152605, kg=1, m=1, s=-2),
     "inch": _u(0.0254, m=1), "ft": _u(0.3048, m=1), "lb": _u(0.45359237, kg=1), "kgf": _u(9.80665, kg=1, m=1, s=-2),
     "hp": _u(745.6998715822702, kg=1, m=2, s=-3), "atm": _u(101325, kg=1, m=-1, s=-2), "°C": _u(1, degC=1), "°F": _u(1, degF=1),
     "day": _u(86400, s=1), "meq": _u(1e-3, Eq=1), "mcg": _u(1e-9, kg=1), "cc": _u(1e-6, m=3), "mmHg": _u(133.322387415, kg=1, m=-1, s=-2),
@@ -89,17 +89,28 @@ def _symbol(token: str) -> list | None:
     return None
 
 
-_TOKEN = re.compile(r"([·*/]|\bper\b)|([A-Za-zµΩ°%]+)(?:\^?([-+]?\d+(?:\.\d+)?)(?![\d.,]*\d))?")
+_TOKEN = re.compile(r"([·*/]|\bper\b)|([A-Za-zµΩ°%‰]+)(?:\^?([-+]?\d+(?:\.\d+)?)(?![\d.,]*\d))?")
+_GROUP_POWER = re.compile(r"\^\(?([-+]?\d+)\)?")
 
 
 MAX_POWER = 20             # no unit has a higher one; mm^9999 is a slip, not a unit
 
 
 def read_unit(text: str) -> tuple[tuple | None, int]:
-    """The unit at the start of the text and where it ends. Everything after a slash is below the line."""
+    """The unit at the start of the text and where it ends. Everything after a slash is below the line,
+    up to the bracket that closes around it: (m/s)·s is a length."""
     unit, below, at, end, power_next = None, False, 0, 0, 1.0
+    one, opened = (1.0, (0.0,) * len(DIMS)), []
     while at < len(text):
         while at < len(text) and text[at] in " []()":
+            if text[at] in "([":
+                opened.append((below, unit))
+            elif text[at] in ")]" and opened:
+                below, before = opened.pop()
+                if unit and (p := _GROUP_POWER.match(text, at + 1)) and len(p[1]) < 4 and abs(int(p[1])) <= MAX_POWER:      # (m/s)^2
+                    unit = _times(before or one, _times(unit, before or one, -1), int(p[1]))
+                    at = end = p.end()
+                    continue
             at += 1
         m = _TOKEN.match(text, at)
         if not m:
@@ -140,8 +151,9 @@ def parse_unit(text: str) -> tuple:
 
 _SUPER = str.maketrans("⁰¹²³⁴⁵⁶⁷⁸⁹⁻⁺", "0123456789-+")
 _NUMBER = re.compile(
-    r"(?<![\w.,])([-+]?)\s?(\d{1,3}(?:\.\d{3})+,\d+|\d{1,3}(?:,\d{3})+(?:\.\d+)?|\d{1,3}(?: \d{3})+(?:\.\d+)?(?!\d)|\d+[.,]\d+|\d+\.?|\.\d+)"
+    r"(?<![\w.,])([-+]?)\s?(\d{1,3}(?:\.\d{3})+,\d+|\d{1,3}(?:,\d{3})+(?:\.\d+)?(?!\d)|\d{1,3}(?: \d{3})+(?:[.,]\d+)?(?!\d)|\d+[.,]\d+|\d+\.?|\.\d+)"
     r"(?:[eE]([-+]?\d+)|\s*×\s*10\^\(?([-+]?\d+)\)?)?")
+_POWER = re.compile(r"\^\(?([-+]?\d{1,3})\)?(?!\d)")
 
 
 def tidy(text: str) -> str:
@@ -154,6 +166,7 @@ def tidy(text: str) -> str:
     s = re.sub(r"\\[dt]?frac\s*\{([\d.]+)\}\s*\{([\d.]+)\}", r"\1/\2", s)
     s = re.sub(r"\^\s*\{\s*([^{}]*?)\s*\}", r"^\1", s)
     s = re.sub(r"[⁰¹²³⁴⁵⁶⁷⁸⁹⁻⁺]+", lambda m: "^" + m[0].translate(_SUPER), s)
+    s = re.sub(r"(?<=\d)\s*\^\s*(?=[-+(]*\d)", "^", s)          # 10 ^ 3
     s = re.sub(r"(?<=\d)\s*(?:x|\*|·)\s*(?=10\s*\^)", " × ", s)
     s = re.sub(r"\\ ", " ", s)
     s = re.sub(r"(?<=[A-Za-z])-(?=[A-Za-z])", "·", s)          # newton-metres, N-m
@@ -166,8 +179,8 @@ def values(sign: str, digits: str, exponent: str | None) -> list[float]:
         read = [digits.replace(".", "").replace(",", ".")]
     elif re.fullmatch(r"\d{1,3},\d{3}", digits):
         read = [digits.replace(",", ".")] if digits.startswith("0") else [digits.replace(",", ""), digits.replace(",", ".")]
-    elif re.fullmatch(r"\d+,\d+", digits):
-        read = [digits.replace(",", ".")]
+    elif re.fullmatch(r"[\d ]+,\d+", digits):                    # 12,5 and 1 234,5
+        read = [digits.replace(" ", "").replace(",", ".")]
     else:
         read = [digits.replace(",", "").replace(" ", "")]
     try:
@@ -177,13 +190,26 @@ def values(sign: str, digits: str, exponent: str | None) -> list[float]:
     return [(-1 if sign == "-" else 1) * float(r) * power for r in read]
 
 
+def _number(m: re.Match, text: str) -> tuple[list[float], int]:
+    """What the match says and where it ends, a power such as 10^3 included."""
+    read, stop = values(m[1], m[2], m[3] or m[4]), m.end()
+    if not (m[3] or m[4]) and (p := _POWER.match(text, stop)):
+        try:
+            read = [math.copysign(abs(v) ** int(p[1]), v) for v in read]
+        except (OverflowError, ZeroDivisionError):
+            read = [math.inf]
+        stop = p.end()
+    return read, stop
+
+
 # --- the reply ------------------------------------------------------------------------
 
 _MARK = re.compile(r"answer\s*(?:is|:|=)?\s*:?", re.I)
 _JOIN = re.compile(r"\s*(?:or|and|to|-|–|,|±)\s*$", re.I)
 _BELOW = re.compile(r"\s?/\s?(\d+(?:\.\d+)?)(?![\w.])")
-_STRANGE = re.compile(r"\s?(?!(?:and/or|n/a|w/o)\b)[A-Za-zµΩ°%]+/[A-Za-zµΩ]", re.I)       # "5 mOsm/kg": none of it was read
+_STRANGE = re.compile(r"\s?(?!(?:and/or|n/a|w/o)\b)[A-Za-zµΩ°%‰]+/[A-Za-zµΩ]", re.I)       # "5 mOsm/kg": none of it was read
 _CUT_OFF = re.compile(r"\s?/\s?[A-Za-zµΩ]")                                                  # "5 mg/dose": only the mg was read
+_RATE = re.compile(r"\s*(?:/|per\b)\s*")                                                     # 1 mg/5 mL
 _HEDGE = re.compile(r"(?:less than|more than|greater than|smaller than|at least|at most|up to|below|above|under|over|between|from|not|[<>≤≥±])\s*$", re.I)
 
 
@@ -193,6 +219,7 @@ class Found:
     unit: tuple | None       # (factor, dimensions)
     hedged: bool
     strange: bool = False    # a unit follows that we can't read, or only half of it
+    rival: bool = False      # "1 m or 2 kg": the reply offers something of another kind instead
 
 
 @dataclass(frozen=True)
@@ -230,17 +257,28 @@ def quantities(text: str) -> list[Found]:
         text = text[last + 1:]
     out, at = [], 0
     while m := _NUMBER.search(text, at):
-        read, stop = values(m[1], m[2], m[3] or m[4]), m.end()
+        read, stop = _number(m, text)
         if (below := _BELOW.match(text, stop)) and float(below[1]):          # 56/3
             read, stop = [v / float(below[1]) for v in read], below.end()
         unit, end = read_unit(text[stop:])
         strange = bool((_CUT_OFF if unit else _STRANGE).match(text, stop + end))
+        if unit and (rate := _RATE.match(text, stop + end)) and (n := _NUMBER.match(text, rate.end())):
+            by, after = _number(n, text)
+            other, more = read_unit(text[after:])
+            if other is None or len(by) > 1 or not by[0] or any(other[1][7:9]):
+                strange = True                                 # 5 mg per 2 tablets
+            elif other[1] != unit[1]:                          # but 16 kN / 18 kN are two answers
+                read, unit, end = [v / by[0] for v in read], _times(unit, other, -1), after + more - stop
+                strange = bool(_CUT_OFF.match(text, stop + end))
         out.append((Found(tuple(read), unit, bool(_HEDGE.search(text[max(0, m.start() - 40):m.start()])), strange), m.start(), stop + end))
         at = stop + end
     for i in range(len(out) - 2, -1, -1):                     # "42 or 85 N", "40 to 45 N": the unit belongs to both
         (f, start, end), (after, begin, _) = out[i], out[i + 1]
         if f.unit is None and after.unit and _JOIN.match(text[end:begin]):
-            out[i] = (Found(f.values, after.unit, f.hedged, after.strange), start, end)
+            out[i] = (Found(f.values, after.unit, f.hedged, after.strange, after.rival), start, end)
+        elif f.unit and after.unit and f.unit[1] != after.unit[1] and re.fullmatch(r"\s*or\s*", text[end:begin], re.I):
+            out[i] = (replace(f, rival=True), start, end)
+            out[i + 1] = (replace(after, rival=True), *out[i + 1][1:])
     return [f for f, _, _ in out]
 
 
@@ -248,10 +286,10 @@ def parse_quantity(text: str) -> tuple[float, str]:
     """A reference written as text, "87.97 N·m" or just "42", as number and unit for grade()."""
     t = tidy(text).strip()
     m = _NUMBER.match(t)
-    read = values(m[1], m[2], m[3] or m[4]) if m else []
+    read, stop = _number(m, t) if m else ([], 0)
     if len(read) != 1:
         raise ValueError(f"{text!r} isn't one clear number with a unit" + (", write 1234 or 1.234" if len(read) == 2 else ""))
-    unit = t[m.end():].strip()
+    unit = t[stop:].strip()
     if unit:
         parse_unit(unit)                                       # fails now and not in the middle of a run
     return read[0], unit
@@ -265,7 +303,7 @@ def grade(reply: str, reference: float, unit: str, tol: float = 0.02, need_unit:
     """Is the final answer of the reply the reference, in any correct unit?"""
     asked = parse_unit(unit) if unit else (1.0, (0.0,) * len(DIMS))
     want = reference * asked[0]
-    close = lambda v, w: abs(v - w) <= tol * abs(w)
+    close = lambda v, w: abs(v - w) <= tol * abs(w) * (1 + 1e-9)      # 1.02 for 1 is 2 % off, not more
     found = quantities(final_part(reply))
     if not found:
         return Verdict("wrong", "no number in the final answer")
@@ -273,6 +311,8 @@ def grade(reply: str, reference: float, unit: str, tol: float = 0.02, need_unit:
     pool = same_kind or [f for f in found if f.unit is None] or found
     si = [tuple(v * (f.unit or asked)[0] for v in f.values) for f in pool]
     if any(not any(close(a, b) for a in x for b in si[0]) for x in si[1:]):
+        return Verdict("unclear", "several different answers")
+    if any(f.rival for f in pool):
         return Verdict("unclear", "several different answers")
     if any(f.hedged for f in pool):
         return Verdict("unclear", "a limit, not an answer")

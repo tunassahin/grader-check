@@ -40,7 +40,7 @@ SciBench gives the model the unit in the question and takes ±5 %, so the reply 
 - wrong: and it says why, for example "right number, wrong unit"
 - unclear: "42 or 85", "less than 42", a unit it can't read such as "5 mOsm/kg", or 1,234 where only 1.234 would fit. A person should look at these.
 
-It knows the units of engineering and, not released yet, the common ones of medicine. Those came from trying it on a few doses: 0.2.0 marks 5000 mcg wrong for 5 mg, and accepts 5 mEq/L for 5 mmol/L because it doesn't know the word. Until the next version is on PyPI: `pip install git+https://github.com/tunassahin/grader-check`.
+It knows the units of engineering and, not released yet, the common ones of medicine. Those came from trying it on a few doses: 0.2.0 marks 5000 mcg wrong for 5 mg, and accepts 5 mEq/L for 5 mmol/L because it doesn't know the word. On 27 December 2026 ChatGPT went through the code for me and found 13 mistakes that my list doesn't have: 0.2.0 reads 10³ m as 3 m, 1 234,5 mg as 1234 without a unit and 1 mg/5 mL as 1 mg, and `steps` lets 50% + 50% = 1% pass. They are fixed and in the tests. Until the next version is on PyPI: `pip install git+https://github.com/tunassahin/grader-check`.
 
 I wrote it and the list of replies, so 0 wrong answers on that list proves little. A better test are sentences that somebody else wrote. The [first SketchBench run](https://github.com/tunassahin/engineering-ai-evals/tree/main/results/gemini-3.5-flash-lite) has 300 replies of Gemini 3.5 Flash-Lite in which the two results are stated in prose and again in a last line that is easy to check. On 548 such sentences the reader agrees with the last line 545 times. In two of the other three the model gives two different values, and one sentence has no result in it. Against a reference that is 5 % off, or in MN instead of kN, it accepts none (`python studies/real_replies.py ../engineering-ai-evals results/gemini-3.5-flash-lite`).
 
@@ -94,9 +94,9 @@ It reads LaTeX and plain text, with powers, roots, fractions and units. Rounding
 
 To see how often the checker itself is wrong, I ran it on the 8,792 worked solutions of [GSM8K](https://github.com/openai/grade-school-math), which other people wrote:
 
-- It reads 26,028 calculations, about five of every six equals signs. The rest have letters in them or can't be read safely.
+- It reads 26,049 calculations, about five of every six equals signs. The rest have letters in them or can't be read safely.
 - It calls 23 of them off. Read one by one, 20 contain a slip, such as 4200+3000 = 8600 or 14*20 = 140, and 3 are loose notation ("Weeks 1-2 = 96 - 70").
-- With one digit of a correct result changed so that it is more than 2 % off, it notices 97 % of 23,335 (`python studies/steps.py`, all numbers in [`studies/steps.json`](https://github.com/tunassahin/grader-check/blob/main/studies/steps.json)).
+- With one digit of a correct result changed so that it is more than 2 % off, it notices 97 % of 23,363 (`python studies/steps.py`, all numbers in [`studies/steps.json`](https://github.com/tunassahin/grader-check/blob/main/studies/steps.json)).
 
 That test wasn't blind either: the first version took 2L + 8 = 22 for a calculation, and I fixed what I saw there. It finds slips in arithmetic only. A wrong formula worked out correctly looks fine to it.
 

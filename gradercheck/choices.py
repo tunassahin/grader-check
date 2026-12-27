@@ -16,6 +16,8 @@ import re
 from collections import defaultdict
 from dataclasses import dataclass
 
+from .units import one_unit
+
 
 @dataclass(frozen=True)
 class Question:
@@ -51,8 +53,23 @@ def _options(options: tuple) -> list[str]:
     return [_option(t) for t in texts]
 
 
+def _fold(word: str) -> str:
+    """Capitals don't make another question, unless they make another unit: mV and MV, mW and MW."""
+    small, large = one_unit("m" + word[1:]), one_unit("M" + word[1:])
+    return word if len(word) > 1 and word[0] in "mM" and small and large and small != large else word.casefold()
+
+
 def _question(s: str) -> str:
-    return re.sub(r"\s+", " ", str(s)).strip().rstrip(" :.?-–_…").casefold()
+    s = re.sub(r"\s+", " ", str(s)).strip().rstrip(" :.?-–_…")
+    return "".join(_fold(w) if w[0].isalpha() else w for w in re.findall(r"[^\W\d_]+|[\W\d_]+", s))
+
+
+def _differ(a_options: list, a: str, b_options: list, b: str) -> bool:
+    """Another option is marked, and each question offers what the other one calls right."""
+    if a.casefold() == b.casefold():                           # mV and MV, but not Yes and yes
+        return a != b and a in b_options and b in a_options
+    low = [[o.casefold() for o in x] for x in (a_options, b_options)]
+    return a.casefold() in low[1] and b.casefold() in low[0]
 
 
 def contradictions(questions: list[Question]) -> list[Finding]:
@@ -79,8 +96,7 @@ def contradictions(questions: list[Question]) -> list[Finding]:
             continue
         for n, (i, a_options, a) in enumerate(rows):
             for j, b_options, b in rows[n + 1:]:
-                low = [[o.casefold() for o in x] for x in (a_options, b_options)]
-                if a.casefold() != b.casefold() and a.casefold() in low[1] and b.casefold() in low[0]:
+                if _differ(a_options, a, b_options, b):
                     out.append(Finding("conflict", (i, j), f"{a[:80]!r} or {b[:80]!r}"))
     return sorted(out, key=lambda f: (f.rows, f.kind))
 
