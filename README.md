@@ -120,7 +120,7 @@ row 2014: a range turned into a date?: 3-Jan, 10-May, 15-Oct
 4183 questions: 21 with an option twice (in 4 it is the right one), 1 pairs with conflicting keys, 5 with a date for a range, 0 keys that can't be used
 ```
 
-If the right option is there twice, a model can pick the right words and lose the point. A person should read what it finds: two questions with the same text can belong to different pictures. It only sees contradictions, so a test that passes can still have a wrong key. I wrote the rules after finding these four by hand in MedMCQA.
+If the right option is there twice, a model can pick the right words and lose the point. A person should read what it finds: two questions with the same text can belong to different pictures. It only sees contradictions, so a test that passes can still have a wrong key. I wrote the rules after finding these four by hand in MedMCQA. Then I ran it on the 18 multiple-choice files of [AGIEval](https://github.com/ruixiangcui/AGIEval) 1.1 (exams such as SAT and LSAT). It finds 10 questions with an option twice, and one question about a passage that is there twice, once with B marked right and once with A. All of them are also in [an audit that somebody else had already reported there](https://github.com/ruixiangcui/AGIEval/issues/31), which I read afterwards. That audit has much more, such as wrong answers that only show when you solve the question.
 
 Not released yet: `pip install git+https://github.com/tunassahin/grader-check`.
 
