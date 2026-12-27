@@ -8,7 +8,7 @@ authors:
     family-names: Şahin
     orcid: "https://orcid.org/0009-0003-3200-3329"
     website: "https://tunasahin.com"
-version: 0.2.0
+version: 0.3.0
 doi: 10.5281/zenodo.25667383
 license: MIT
 repository-code: "https://github.com/tunassahin/grader-check"

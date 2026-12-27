@@ -8,4 +8,4 @@ from .units import Verdict, grade, parse_quantity
 
 __all__ = ["CASES", "Case", "Finding", "Question", "REFERENCES", "Reference", "Result", "Step", "TOL", "Verdict", "cases_for", "check", "contradictions", "grade", "off", "parse_quantity",
            "steps", "table", "write"]
-__version__ = "0.2.0"
+__version__ = "0.3.0"

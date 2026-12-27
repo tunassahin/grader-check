@@ -40,7 +40,7 @@ SciBench gives the model the unit in the question and takes ±5 %, so the reply 
 - wrong: and it says why, for example "right number, wrong unit"
 - unclear: "42 or 85", "less than 42", a unit it can't read such as "5 mOsm/kg", or 1,234 where only 1.234 would fit. A person should look at these.
 
-It knows the units of engineering and, not released yet, the common ones of medicine. Those came from trying it on a few doses: 0.2.0 marks 5000 mcg wrong for 5 mg, and accepts 5 mEq/L for 5 mmol/L because it doesn't know the word. On 27 December 2026 ChatGPT went through the code for me and found 13 mistakes that my list doesn't have: 0.2.0 reads 10³ m as 3 m, 1 234,5 mg as 1234 without a unit and 1 mg/5 mL as 1 mg, and `steps` lets 50% + 50% = 1% pass. They are fixed and in the tests. Until the next version is on PyPI: `pip install git+https://github.com/tunassahin/grader-check`.
+It knows the units of engineering and, since 0.3.0, the common ones of medicine. Those came from trying it on a few doses: 0.2.0 marks 5000 mcg wrong for 5 mg, and accepts 5 mEq/L for 5 mmol/L because it doesn't know the word. On 27 December 2026 ChatGPT went through the code for me and found 13 mistakes that my list doesn't have: 0.2.0 reads 10³ m as 3 m, 1 234,5 mg as 1234 without a unit and 1 mg/5 mL as 1 mg, and `steps` lets 50% + 50% = 1% pass. They are fixed in 0.3.0 and in the tests, so please don't use an older version.
 
 I wrote it and the list of replies, so 0 wrong answers on that list proves little. A better test are sentences that somebody else wrote. The [first SketchBench run](https://github.com/tunassahin/engineering-ai-evals/tree/main/results/gemini-3.5-flash-lite) has 300 replies of Gemini 3.5 Flash-Lite in which the two results are stated in prose and again in a last line that is easy to check. On 548 such sentences the reader agrees with the last line 545 times. In two of the other three the model gives two different values, and one sentence has no result in it. Against a reference that is 5 % off, or in MN instead of kN, it accepts none (`python studies/real_replies.py ../engineering-ai-evals results/gemini-3.5-flash-lite`).
 
@@ -122,7 +122,7 @@ row 2014: a range turned into a date?: 3-Jan, 10-May, 15-Oct
 
 If the right option is there twice, a model can pick the right words and lose the point. A person should read what it finds: two questions with the same text can belong to different pictures. It only sees contradictions, so a test that passes can still have a wrong key. I wrote the rules after finding these four by hand in MedMCQA. Then I ran it on the 19 multiple-choice files of [AGIEval](https://github.com/ruixiangcui/AGIEval) 1.1 (exams such as SAT and LSAT). It finds 10 questions with an option twice, and one question about a passage that is there twice, once with B marked right and once with A. All of them are also in [an audit that somebody else had already reported there](https://github.com/ruixiangcui/AGIEval/issues/31), which I read afterwards. That audit has much more, such as wrong answers that only show when you solve the question.
 
-Not released yet: `pip install git+https://github.com/tunassahin/grader-check`.
+New in 0.3.0.
 
 ## Use the unit grader
 
