@@ -38,7 +38,7 @@ SciBench gives the model the unit in the question and takes ±5 %, so the reply 
 
 - right: 0.08797 kN·m is accepted for 87.97 N·m
 - wrong: and it says why, for example "right number, wrong unit"
-- unclear: "42 or 85", "less than 42", a unit it can't read such as "5 mOsm/kg", or 1,234 where only 1.234 would fit. A person should look at these.
+- unclear: "42 or 85", "less than 42", a unit it can't read such as "5 mOsm/kg", 1,234 where only 1.234 would fit, or 1.250 where only 1250 would. A person should look at these.
 
 It knows the units of engineering and, since 0.3.0, the common ones of medicine. Those came from trying it on a few doses: 0.2.0 marks 5000 mcg wrong for 5 mg, and accepts 5 mEq/L for 5 mmol/L because it doesn't know the word. On 27 December 2026 a second check of the code found 13 mistakes that my list doesn't have: 0.2.0 reads 10³ m as 3 m, 1 234,5 mg as 1234 without a unit and 1 mg/5 mL as 1 mg, and `steps` lets 50% + 50% = 1% pass. They are fixed in 0.3.0 and in the tests, so please don't use an older version.
 
@@ -131,6 +131,18 @@ from gradercheck import grade
 grade("The torque is 0.088 kN·m.", 87.97, "N·m")     # Verdict(kind='right', note='written in another unit')
 ```
 
+In Turkish, Italian, German and many other languages the dot and the comma change places: 1.250,5 is 1250.5. Tell the grader if the replies are in such a language. The reference stays 1250:
+
+```python
+grade("Tork 1.250 N·m.", 1250, "N·m")                         # unclear, "right only with a dot for thousands"
+grade("Tork 1.250 N·m.", 1250, "N·m", decimal_comma=True)     # right
+grade("Tork 1,250 N·m.", 1250, "N·m", decimal_comma=True)     # unclear, "right only the English way"
+```
+
+21 of my 24 quantities have a decimal point. Written with a comma, 14 of them are accepted without this switch and 7 go to a person, because 2,976 could also be 2976. With it all 21 are accepted. Use it only for such a language: 2.976 µm is then 2976 µm, so it passes for 2.976 mm. Until 0.3.0 the first line above said "wrong", and 87{,}97 in LaTeX was read as 87 and 97.
+
+New in 0.4.0.
+
 It is also a scorer for [Inspect AI](https://inspect.aisi.org.uk), and since 27 December 2026 it is [in their list of extensions](https://github.com/UKGovernmentBEIS/inspect_ai/pull/7615). The target is the number with its unit:
 
 ```python
@@ -144,6 +156,8 @@ A log that already exists can be scored again without asking the model:
 ```bash
 inspect score logs/my-run.eval --scorer gradercheck/quantity --action append
 ```
+
+For replies in a language with a decimal comma use `quantity(decimal_comma=True)`.
 
 Next to the accuracy it reports `unclear`, the share of replies that a person should read. They count as incorrect until somebody does.
 
@@ -159,7 +173,7 @@ Next to the accuracy it reports `unclear`, the share of replies that a person sh
 
 ## How it is checked
 
-215 tests. The conversion factors of the 24 quantities are compared with the unit table. 3,000 random quantities in random notation come back with the same value in SI units. Every right reply is also graded against all the other references, and none passes by accident. A reply of tens of thousands of characters or an exponent like 10^99999 is graded without hanging or crashing. For the worked solutions, 3,000 random calculations are accepted with the right result and refused with a wrong one. The table above is computed in CI for the built-in graders; for the packages it is in [`studies/third_party.json`](https://github.com/tunassahin/grader-check/blob/main/studies/third_party.json), with the versions.
+300 tests. The conversion factors of the 24 quantities are compared with the unit table. 3,000 random quantities in random notation come back with the same value in SI units. Every right reply is also graded against all the other references, and none passes by accident. 3,000 random numbers written the Turkish way, such as 1.250,5, are read correctly, and not accepted against a reference that is 5 % off or a thousand times too big or small. A reply of tens of thousands of characters or an exponent like 10^99999 is graded without hanging or crashing. For the worked solutions, 3,000 random calculations are accepted with the right result and refused with a wrong one. The table above is computed in CI for the built-in graders; for the packages it is in [`studies/third_party.json`](https://github.com/tunassahin/grader-check/blob/main/studies/third_party.json), with the versions.
 
 ## Others have looked at this
 

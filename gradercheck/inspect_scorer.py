@@ -29,17 +29,18 @@ def unclear() -> Metric:
 
 
 @scorer(metrics=[accuracy(), stderr(), unclear()])
-def quantity(tol: float = 0.02, need_unit: bool = False) -> Scorer:
+def quantity(tol: float = 0.02, need_unit: bool = False, decimal_comma: bool = False) -> Scorer:
     """Compare a number and its unit with the target.
 
     Args:
         tol: Relative tolerance.
         need_unit: Treat a right number without any unit as unclear.
+        decimal_comma: The replies are in a language that writes 1.250,5 for 1250.5. The target stays 1250.5.
     """
     async def score(state: TaskState, target: Target) -> Score:
         verdict = None
         for text in target:
-            v = grade(state.output.completion, *parse_quantity(text), tol=tol, need_unit=need_unit)
+            v = grade(state.output.completion, *parse_quantity(text), tol=tol, need_unit=need_unit, decimal_comma=decimal_comma)
             if verdict is None or v.accepted or (v.kind == "unclear" and verdict.kind == "wrong"):
                 verdict = v
             if v.accepted:

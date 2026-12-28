@@ -4,7 +4,7 @@ import time
 
 import pytest
 
-from gradercheck import grade
+from gradercheck import REFERENCES, grade
 from gradercheck.units import PREFIX, UNITS, final_part, parse_quantity, parse_unit, quantities, read_unit, tidy
 
 L, M, T, A, K, N_, R = range(7)
@@ -168,3 +168,45 @@ def test_found_by_an_independent_check(reply, number, unit, verdict):
 
 def test_a_power_in_the_reference():
     assert parse_quantity("10^3 m") == (1000.0, "m")
+
+
+@pytest.mark.parametrize("reply, number, kind, note", [
+    ("1.250 N", 1250, "unclear", "right only with a dot for thousands"), ("1.250 N", 1.25, "right", ""), ("1.250 N", 2.5, "wrong", "wrong number"),
+    ("1.250.000 N", 1250000, "right", ""), ("1.250.000 N", 1.25, "wrong", "wrong number"), ("0.250 N", 250, "wrong", "wrong number"),
+    ("$87{,}97$ N", 87.97, "right", ""), ("$1{,}250$ N", 1250, "right", ""), ("$1{,}250$ N", 1.25, "unclear", "right only with a decimal comma"),
+    ("1,250 N or 1.25 N", 1250, "unclear", "several different answers"), ("1,250 N or 1.25 N", 1.25, "right", ""), ("1,250 N (1.25 kN)", 1250, "right", ""),
+    ("1250 N or 1.250 N", 1250, "unclear", "several different answers"),
+])
+def test_dots_and_commas_in_an_english_reply(reply, number, kind, note):
+    v = grade(reply, number, "N")
+    assert (v.kind, v.note) == (kind, note)
+
+
+@pytest.mark.parametrize("reply, number, kind", [
+    ("1.250 N", 1250, "right"), ("1.250 N", 1.25, "unclear"), ("1.250,5 N", 1250.5, "right"), ("1.250.000 N", 1250000, "right"),
+    ("1,250 N", 1.25, "right"), ("1,250 N", 1250, "unclear"), ("0,250 N", 0.25, "right"), ("0.250 N", 0.25, "right"), ("0.250 N", 250, "wrong"),
+    ("87,97 N", 87.97, "right"), ("87.97 N", 87.97, "right"), ("1,250.5 N", 1250.5, "right"), ("1 250,5 N", 1250.5, "right"),
+    ("1,250 kN", 1250, "right"), ("1.250 kN", 1250, "unclear"), ("-1.250 N", 1250, "wrong"), ("1.250 N", 1300, "wrong"),
+    ("1,250 × 10³ N", 1250, "right"), ("1.250 × 10³ N", 1250, "right"), ("1.250 × 10³ N", 1250000, "wrong"), ("1.250e3 N", 1250, "right"),
+    ("1.250 N veya 1,25 kN", 1250, "right"), ("1.250 or 2.500 N", 1250, "unclear"), ("en az 1.250 mm", 1250, "wrong"),
+])
+def test_a_reply_in_a_language_with_a_decimal_comma(reply, number, kind):
+    assert grade(reply, number, "N", decimal_comma=True).kind == kind
+
+
+def _comma(v, places):
+    return f"{v:,.{places}f}".replace(",", "_").replace(".", ",").replace("_", ".")
+
+
+def test_every_reference_and_3000_random_numbers_with_a_decimal_comma():
+    for r in REFERENCES:
+        places = len(r.text.partition(".")[2])
+        assert grade(f"Cevap: {_comma(float(r.text), places)} {r.unit}", float(r.text), r.unit, decimal_comma=True).kind == "right", r.text
+    rng = random.Random(7)
+    for _ in range(3000):
+        places, v = rng.randrange(4), 10 ** rng.uniform(0, 7)
+        v = round(v, places)
+        text = _comma(v, places)
+        assert grade(f"Sonuç {text} N.", v, "N", tol=1e-9, decimal_comma=True).kind == "right", text
+        for wrong in (v * 1000, v / 1000, v * 1.05):
+            assert not grade(f"Sonuç {text} N.", wrong, "N", decimal_comma=True).accepted, (text, wrong)
