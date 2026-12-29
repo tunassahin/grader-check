@@ -53,23 +53,30 @@ def _options(options: tuple) -> list[str]:
     return [_option(t) for t in texts]
 
 
+def _low(s: str) -> str:
+    """Without capitals. İ becomes i, not i and a dot on its own."""
+    return s.casefold().replace("i\u0307", "i")
+
+
 def _fold(word: str) -> str:
-    """Capitals don't make another question, unless they make another unit: mV and MV, mW and MW."""
+    """Capitals don't make another question, unless they make another unit: mV and MV, mW and MW. Maße and Masse are two words."""
     small, large = one_unit("m" + word[1:]), one_unit("M" + word[1:])
-    return word if len(word) > 1 and word[0] in "mM" and small and large and small != large else word.casefold()
+    return word if len(word) > 1 and word[0] in "mM" and small and large and small != large else "ß".join(map(_low, re.split("[ßẞ]", word)))
 
 
 def _question(s: str) -> str:
     s = re.sub(r"\s+", " ", str(s)).strip().rstrip(" :.?-–_…")
+    if re.search("[İıĞğŞş]", s):                               # Turkish: the capital of ı is I
+        s = s.replace("I", "ı").replace("İ", "i")
     return "".join(_fold(w) if w[0].isalpha() else w for w in re.findall(r"[^\W\d_]+|[\W\d_]+", s))
 
 
 def _differ(a_options: list, a: str, b_options: list, b: str) -> bool:
     """Another option is marked, and each question offers what the other one calls right."""
-    if a.casefold() == b.casefold():                           # mV and MV, but not Yes and yes
+    if _low(a) == _low(b):                           # mV and MV, but not Yes and yes
         return a != b and a in b_options and b in a_options
-    low = [[o.casefold() for o in x] for x in (a_options, b_options)]
-    return a.casefold() in low[1] and b.casefold() in low[0]
+    low = [[_low(o) for o in x] for x in (a_options, b_options)]
+    return _low(a) in low[1] and _low(b) in low[0]
 
 
 def contradictions(questions: list[Question]) -> list[Finding]:
@@ -94,22 +101,33 @@ def contradictions(questions: list[Question]) -> list[Finding]:
     for text, rows in same.items():
         if not text:
             continue
-        for n, (i, a_options, a) in enumerate(rows):
-            for j, b_options, b in rows[n + 1:]:
-                if _differ(a_options, a, b_options, b):
-                    out.append(Finding("conflict", (i, j), f"{a[:80]!r} or {b[:80]!r}"))
+        first = {}                                             # rows with the same options and the same key count once
+        for i, options, a in rows:
+            first.setdefault((tuple(options), a), i)
+        marked = defaultdict(list)
+        for (options, a), i in first.items():
+            marked[_low(a)].append((i, options, a))
+        for (options, a), i in first.items():
+            for o in dict.fromkeys(map(_low, options)):
+                for j, b_options, b in marked.get(o, ()):
+                    if j > i and _differ(options, a, b_options, b):
+                        out.append(Finding("conflict", (i, j), f"{a[:80]!r} or {b[:80]!r}"))
     return sorted(out, key=lambda f: (f.rows, f.kind))
 
 
 def read_key(value, options: tuple, first: int = 0) -> int | None:
-    """The key as a letter ("C", "(c)"), a number counted from `first`, or the text of the option."""
+    """The key as a letter ("C", "(c)"), a number counted from `first`, or the text of the option. A letter or a number
+    that no option has as its place, but one has as its text, is the text: 20 with the options 10 and 20."""
     if isinstance(value, (list, tuple)) and len(value) == 1:
         value = value[0]
     s = str(value if value is not None else "").strip()
+    texts = [str(o).strip() for o in options]
     if m := re.fullmatch(r"\(?([A-Za-z])\)?\.?", s):
-        return ord(m[1].upper()) - 65
-    if s in (texts := [str(o).strip() for o in options]) and not re.fullmatch(r"\d+", s):
+        place = ord(m[1].upper()) - 65
+    elif s in texts and not re.fullmatch(r"\d+", s):
         return texts.index(s)
-    if re.fullmatch(r"\d+(?:\.0)?", s):
-        return int(float(s)) - first
-    return None
+    elif re.fullmatch(r"\d+(?:\.0)?", s):
+        place = int(float(s)) - first
+    else:
+        return None
+    return texts.index(s) if not 0 <= place < len(texts) and s in texts else place

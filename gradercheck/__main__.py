@@ -14,6 +14,7 @@ import argparse
 import csv
 import importlib.util
 import json
+import re
 import sys
 from pathlib import Path
 
@@ -66,6 +67,23 @@ def solutions(path: str, field: str | None) -> list[tuple[str, str]]:
     return [(f"row {i}", str(r.get(field) or "")) for i, r in enumerate(rows)]
 
 
+def letters_of(names) -> list[str]:
+    """The letters that the options go by, if they do: A, B, C or option_a, option_b."""
+    found = [re.fullmatch(r"(?:.*[ _.-])?([A-Za-z])", str(n).strip()) for n in names]
+    letters = [m[1].upper() for m in found if m]
+    return letters if len(letters) == len(found) == len(set(letters)) else []
+
+
+def key_of(value, options: tuple, letters: list[str], first: int) -> int | None:
+    """read_key, but a letter means the option with that name, wherever its column stands."""
+    if letters and (m := re.fullmatch(r"\(?([A-Za-z])\)?\.?", str(value).strip())):
+        if m[1].upper() in letters:
+            return letters.index(m[1].upper())
+        texts = [o.strip() for o in options]
+        return texts.index(str(value).strip()) if str(value).strip() in texts else -1
+    return read_key(value, options, first)
+
+
 def questions_of(path: str, text: str, options: str, key: str, first: int) -> list[Question]:
     rows, texts, names = rows_of(path), text.split(","), options.split(",")
     for name in (*texts, *names, key):
@@ -74,8 +92,13 @@ def questions_of(path: str, text: str, options: str, key: str, first: int) -> li
     out = []
     for r in rows:
         o = r.get(names[0]) if len(names) == 1 else [r.get(n) for n in names]
-        o = tuple("" if x is None else str(x) for x in (o.values() if isinstance(o, dict) else o or ()))
-        out.append(Question("\n".join(str(r.get(t) or "") for t in texts), o, read_key(r.get(key), o, first)))
+        letters = letters_of(names) if len(names) > 1 else []
+        if isinstance(o, dict) and isinstance(o.get("text"), list):             # {"label": ["A", "B"], "text": [...]}
+            letters, o = letters_of(o["label"]) if isinstance(o.get("label"), list) else [], o["text"]
+        elif isinstance(o, dict):
+            letters, o = letters_of(o), o.values()
+        o = tuple("" if x is None else str(x) for x in o or ())
+        out.append(Question("\n".join(str(r.get(t) or "") for t in texts), o, key_of(r.get(key), o, letters, first)))
     return out
 
 

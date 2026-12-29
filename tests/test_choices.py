@@ -81,3 +81,39 @@ def test_millivolt_and_megavolt():
     assert n(("1 mV in V", ("0.001", "1000000"), 0), ("1 MV in V", ("0.001", "1000000"), 1)) == 0
     assert n(("The answer in Min?", ("Yes", "No"), 0), ("the Answer in min", ("yes", "no"), 1)) == 1
     assert n(("Is it?", ("Yes", "No"), 0), ("is it", ("yes", "no"), 0)) == 0
+
+
+def conflicts(*questions):
+    return [f.rows for f in contradictions([Question(*q) for q in questions]) if f.kind == "conflict"]
+
+
+@pytest.mark.parametrize("a, b, same", [("İZMİR?", "İzmir?", True), ("İZMİR?", "izmir", True), ("IŞIK", "ışık", True), ("Maße?", "Masse?", False), ("Straße", "STRAẞE", True), ("Σας", "ΣΑΣ", True)])
+def test_letters_of_other_languages(a, b, same):
+    assert conflicts((a, ("x", "y"), 0), (b, ("x", "y"), 1)) == ([(0, 1)] if same else [])
+
+
+def test_many_copies_are_one_conflict():
+    rows = [("Q", ("x", "y"), i % 2) for i in range(20000)]
+    assert conflicts(*rows) == [(0, 1)]
+
+
+def test_the_text_of_an_option_that_looks_like_a_place():
+    assert read_key("20", ("10", "20")) == 1 and read_key("2", ("1", "2", "3")) == 2 and read_key("X", ("X", "Y")) == 0
+    assert read_key("X", ("a", "b")) == 23 and read_key("B", ("B", "A")) == 1
+
+
+@pytest.mark.parametrize("options, key", [("B,A,C", "A"), ("A,C", "C"), ("A,C", "B")])
+def test_a_letter_is_the_name_of_a_column(tmp_path, capsys, options, key):
+    f = tmp_path / "t.csv"
+    f.write_text(f"q,B,A,C,k\nQ,blue,red,red,{key}\n", encoding="utf-8")
+    code = main(["choices", str(f), "--question", "q", "--options", options, "--key", "k", "--strict"])
+    out = capsys.readouterr().out
+    assert ("marked right" in out) == (options == "B,A,C" or key == "C") and ("doesn't exist" in out) == (key == "B") and code == 1
+
+
+def test_labels_and_texts_in_one_column(tmp_path, capsys):
+    f = tmp_path / "t.json"
+    f.write_text(json.dumps([{"q": "Q", "o": {"label": ["A", "C"], "text": ["red", "blue"]}, "k": k} for k in ("A", "C")]), encoding="utf-8")
+    assert main(["choices", str(f), "--question", "q", "--options", "o", "--key", "k", "--strict"]) == 1
+    out = capsys.readouterr().out
+    assert "'red' or 'blue'" in out and "0 keys that can't be used" in out
