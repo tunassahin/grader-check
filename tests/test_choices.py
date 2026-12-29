@@ -117,3 +117,39 @@ def test_labels_and_texts_in_one_column(tmp_path, capsys):
     assert main(["choices", str(f), "--question", "q", "--options", "o", "--key", "k", "--strict"]) == 1
     out = capsys.readouterr().out
     assert "'red' or 'blue'" in out and "0 keys that can't be used" in out
+
+
+@pytest.mark.parametrize("row, expected", [
+    ({"o": {"label": ["A", "C"], "text": ["red", "blue"]}, "k": ["B"]}, "doesn't exist"),
+    ({"o": {"label": ["A", "C"], "text": ["red", "red"]}, "k": ["C"]}, "marked right"),
+    ({"o": {"label": ["1", "3"], "text": ["red", "blue"]}, "k": "2"}, "doesn't exist"),
+    ({"o": {"label": ["A", "A"], "text": ["red", "blue"]}, "k": "A"}, "can't be read"),
+    ({"o": 4, "k": "A"}, "doesn't exist"),
+    ({"o": "['red', 'red']", "k": "A"}, "marked right"),
+    ({"o": ["red", "blue"], "k": "9" * 5000}, "doesn't exist"),
+])
+def test_keys_and_labels(tmp_path, capsys, row, expected):
+    f = tmp_path / "t.json"
+    f.write_text(json.dumps([{"q": "Q", **row}]), encoding="utf-8")
+    assert main(["choices", str(f), "--question", "q", "--options", "o", "--key", "k", "--strict"]) == 1
+    assert expected in capsys.readouterr().out
+
+
+@pytest.mark.parametrize("names, texts, key, first", [("optionB,optionA,optionC", "blue,red,red", "A", "0"), ("option_2,option_1,option_3", "blue,red,red", "1", "1"),
+                                                      ("seçenekB,seçenekA,seçenekC", "blue,red,red", "A", "0"), ("B,A,C", "B. blue,A. red,C. red", "A", "0")])
+def test_columns_in_another_order(tmp_path, capsys, names, texts, key, first):
+    f = tmp_path / "t.csv"
+    f.write_text(f"q,{names},k\nQ,{texts},{key}\n", encoding="utf-8")
+    assert main(["choices", str(f), "--question", "q", "--options", names, "--key", "k", "--first", first, "--strict"]) == 1
+    assert "marked right" in capsys.readouterr().out
+
+
+def test_dotless_i():
+    q = ("a", "b")
+    assert conflicts(("ISPARTA", q, 0), ("ısparta", q, 1)) == [(0, 1)] and conflicts(("sınır", q, 0), ("sinir", q, 1)) == []
+    assert conflicts(("INCH", q, 0), ("inch", q, 1)) == [(0, 1)]
+
+
+def test_the_other_copies_are_named():
+    found = contradictions([Question("Q", ("a", "b"), k) for k in (0, 0, 1, 1)])
+    assert [(f.rows, f.also) for f in found] == [((0, 2), (1, 3))]

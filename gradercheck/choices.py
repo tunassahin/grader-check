@@ -32,6 +32,7 @@ class Finding:
     rows: tuple                  # row numbers, from 0
     note: str
     marked: bool = False         # "twice": the right option is one of the two
+    also: tuple = ()             # "conflict": the other rows with one of these two answers
 
 
 _MONTH = "(?:Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sept?|Oct|Nov|Dec)"
@@ -48,7 +49,7 @@ def _options(options: tuple) -> list[str]:
     """The options without their labels: "(A) 5", "(B) 6" or "A. 5", "B. 6"."""
     texts = [str(o).strip() for o in options]
     labels = [re.match(r"\(?([A-Z])\s*[).:、．]", t) for t in texts]
-    if len(texts) > 1 and all(m and ord(m[1]) == 65 + i for i, m in enumerate(labels)):
+    if len(texts) > 1 and all(labels) and sorted(m[1] for m in labels) == [chr(65 + i) for i in range(len(texts))]:
         texts = [t[m.end():] for t, m in zip(texts, labels)]
     return [_option(t) for t in texts]
 
@@ -66,9 +67,28 @@ def _fold(word: str) -> str:
 
 def _question(s: str) -> str:
     s = re.sub(r"\s+", " ", str(s)).strip().rstrip(" :.?-–_…")
-    if re.search("[İıĞğŞş]", s):                               # Turkish: the capital of ı is I
-        s = s.replace("I", "ı").replace("İ", "i")
-    return "".join(_fold(w) if w[0].isalpha() else w for w in re.findall(r"[^\W\d_]+|[\W\d_]+", s))
+    return "".join(_dots(w, _fold(w)) if w[0].isalpha() else w for w in re.findall(r"[^\W\d_]+|[\W\d_]+", s.replace("İ", "i")))
+
+
+def _dots(word: str, low: str) -> str:
+    """A capital I stays one: it can be the capital of i or, in Turkish, of ı."""
+    return "".join("I" if w == "I" else x for w, x in zip(word, low)) if len(word) == len(low) else low
+
+
+def _groups(texts: list[str]) -> list[list[int]]:
+    """The positions of texts that say the same. IŞIK is ışık and INCH is inch, but sınır isn't sinir."""
+    found = defaultdict(list)                                  # without the difference between I, ı and i
+    for i, t in enumerate(texts):
+        groups = found[re.sub("[Iı]", "i", t)]
+        for g in groups:
+            if len(g[0]) == len(t) and all(a == b or "I" in (a, b) for a, b in zip(g[0], t)):
+                if "I" in g[0]:
+                    g[0] = "".join(b if a == "I" else a for a, b in zip(g[0], t))
+                g[1].append(i)
+                break
+        else:
+            groups.append([t, [i]])
+    return [rows for groups in found.values() for _, rows in groups]
 
 
 def _differ(a_options: list, a: str, b_options: list, b: str) -> bool:
@@ -80,7 +100,7 @@ def _differ(a_options: list, a: str, b_options: list, b: str) -> bool:
 
 
 def contradictions(questions: list[Question]) -> list[Finding]:
-    out, same = [], defaultdict(list)
+    out, usable = [], []
     for i, q in enumerate(questions):
         options = _options(q.options)
         if q.key is None:
@@ -90,7 +110,7 @@ def contradictions(questions: list[Question]) -> list[Finding]:
         elif not options[q.key]:
             out.append(Finding("key", (i,), "the marked option is empty"))
         else:
-            same[_question(q.text)].append((i, options, options[q.key]))
+            usable.append((_question(q.text), i, options, options[q.key]))
         for o in dict.fromkeys(options):
             if o and options.count(o) > 1:
                 right = q.key is not None and 0 <= q.key < len(options) and options[q.key] == o
@@ -98,12 +118,12 @@ def contradictions(questions: list[Question]) -> list[Finding]:
         dates = [o for o in options if _DATE.fullmatch(o)]
         if dates and all(_DATE.fullmatch(o) or _RANGE.fullmatch(o) for o in options if o) or len(dates) > 1:
             out.append(Finding("date", (i,), ", ".join(dates)))
-    for text, rows in same.items():
-        if not text:
-            continue
-        first = {}                                             # rows with the same options and the same key count once
-        for i, options, a in rows:
+    usable = [u for u in usable if u[0]]
+    for group in _groups([u[0] for u in usable]):
+        first, copies = {}, defaultdict(list)                  # rows with the same options and the same key count once
+        for _, i, options, a in (usable[k] for k in group):
             first.setdefault((tuple(options), a), i)
+            copies[first[tuple(options), a]].append(i)
         marked = defaultdict(list)
         for (options, a), i in first.items():
             marked[_low(a)].append((i, options, a))
@@ -111,7 +131,7 @@ def contradictions(questions: list[Question]) -> list[Finding]:
             for o in dict.fromkeys(map(_low, options)):
                 for j, b_options, b in marked.get(o, ()):
                     if j > i and _differ(options, a, b_options, b):
-                        out.append(Finding("conflict", (i, j), f"{a[:80]!r} or {b[:80]!r}"))
+                        out.append(Finding("conflict", (i, j), f"{a[:80]!r} or {b[:80]!r}", also=tuple(sorted(copies[i][1:] + copies[j][1:]))))
     return sorted(out, key=lambda f: (f.rows, f.kind))
 
 
@@ -127,7 +147,7 @@ def read_key(value, options: tuple, first: int = 0) -> int | None:
     elif s in texts and not re.fullmatch(r"\d+", s):
         return texts.index(s)
     elif re.fullmatch(r"\d+(?:\.0)?", s):
-        place = int(float(s)) - first
+        place = int(s.split(".")[0].lstrip("0")[:12] or 0) - first
     else:
         return None
     return texts.index(s) if not 0 <= place < len(texts) and s in texts else place

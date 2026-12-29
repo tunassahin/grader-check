@@ -11,6 +11,7 @@
 from __future__ import annotations
 
 import argparse
+import ast
 import csv
 import importlib.util
 import json
@@ -67,21 +68,48 @@ def solutions(path: str, field: str | None) -> list[tuple[str, str]]:
     return [(f"row {i}", str(r.get(field) or "")) for i, r in enumerate(rows)]
 
 
-def letters_of(names) -> list[str]:
-    """The letters that the options go by, if they do: A, B, C or option_a, option_b."""
-    found = [re.fullmatch(r"(?:.*[ _.-])?([A-Za-z])", str(n).strip()) for n in names]
-    letters = [m[1].upper() for m in found if m]
-    return letters if len(letters) == len(found) == len(set(letters)) else []
+_NAME = r"(?:.*[ _.-]|option|choice|answer|opt|ans|op|opsiyon|secenek|seçenek)?"
 
 
-def key_of(value, options: tuple, letters: list[str], first: int) -> int | None:
-    """read_key, but a letter means the option with that name, wherever its column stands."""
-    if letters and (m := re.fullmatch(r"\(?([A-Za-z])\)?\.?", str(value).strip())):
-        if m[1].upper() in letters:
-            return letters.index(m[1].upper())
-        texts = [o.strip() for o in options]
-        return texts.index(str(value).strip()) if str(value).strip() in texts else -1
-    return read_key(value, options, first)
+def places_of(names) -> list[int] | None:
+    """Which option a column or label is, by its name: B, A, C or option_2, option_1. None if they have no such names."""
+    for end in ("([A-Za-z])", r"(\d{1,6})"):
+        found = [re.fullmatch(_NAME + end if end[1] == "[" else r".*?" + end, str(n).strip(), re.I) for n in names]
+        ends = [m[1].upper() for m in found if m]
+        if len(ends) == len(found) == len(set(ends)):
+            return [ord(x) - 65 for x in ends] if end[1] == "[" else [int(x) - min(map(int, ends)) for x in ends]
+    return None
+
+
+def key_of(value, options: tuple, names, first: int, labels: bool = False) -> int | None:
+    """read_key, but the key means the option with that name, wherever it stands. Labels are names that the key repeats."""
+    if isinstance(value, list) and len(value) == 1:
+        value = value[0]
+    s, texts, names = str(value if value is not None else "").strip(), [o.strip() for o in options], [str(n).strip() for n in names or ()]
+    text = texts.index(s) if s in texts else -1
+    letter, number = re.fullmatch(r"\(?([A-Za-z])\)?\.?", s), re.fullmatch(r"(\d{1,12})(?:\.0)?", s)
+    said = number[1] if number and s not in names else s       # 1.0 is the label 1
+    if labels and said in names:
+        return names.index(said) if names.count(said) == 1 else None
+    places = places_of(names) if names else None
+    if places is None or not (letter or number):
+        return read_key(value, options, first)
+    if labels and number and all(n.isdigit() for n in names):
+        return text                                            # 2, and the labels are 1 and 3
+    place = ord(letter[1].upper()) - 65 if letter else int(number[1]) - first
+    return places.index(place) if place in places else text
+
+
+def list_in(value) -> object:
+    """A list that was written into a cell of a CSV file, as JSON or as Python writes it."""
+    if not isinstance(value, str):
+        return value
+    for read in (json.loads, ast.literal_eval):
+        try:
+            return read(value)
+        except (ValueError, SyntaxError, RecursionError, MemoryError):
+            pass
+    return None
 
 
 def questions_of(path: str, text: str, options: str, key: str, first: int) -> list[Question]:
@@ -89,16 +117,29 @@ def questions_of(path: str, text: str, options: str, key: str, first: int) -> li
     for name in (*texts, *names, key):
         if not any(name in r for r in rows):
             raise ValueError(f"no row has a field {name!r}")
-    out = []
+    out, all_texts = [], []
     for r in rows:
-        o = r.get(names[0]) if len(names) == 1 else [r.get(n) for n in names]
-        letters = letters_of(names) if len(names) > 1 else []
-        if isinstance(o, dict) and isinstance(o.get("text"), list):             # {"label": ["A", "B"], "text": [...]}
-            letters, o = letters_of(o["label"]) if isinstance(o.get("label"), list) else [], o["text"]
-        elif isinstance(o, dict):
-            letters, o = letters_of(o), o.values()
-        o = tuple("" if x is None else str(x) for x in o or ())
-        out.append(Question("\n".join(str(r.get(t) or "") for t in texts), o, key_of(r.get(key), o, letters, first)))
+        called, labels = names, False
+        o = list_in(r.get(names[0])) if len(names) == 1 else [r.get(n) for n in names]
+        if isinstance(o, dict):                                # {"label": ["A", "B"], "text": [...]} or {"A": ..., "B": ...}
+            labels = True
+            called, o = (o.get("label"), o["text"]) if isinstance(o.get("text"), list) else (list(o), list(o.values()))
+        elif len(names) == 1:
+            called = None
+        o = tuple("" if x is None else str(x) for x in (o if isinstance(o, (list, tuple)) else ()))
+        called = called if isinstance(called, list) and len(called) == len(o) else None
+        k = key_of(r.get(key), o, called, first, labels)
+        value = r.get(key)
+        s = str(value[0] if isinstance(value, list) and len(value) == 1 else value).strip()
+        said, digits = [t.strip() for t in o].index(s) if s in [t.strip() for t in o] else -1, re.fullmatch(r"\d+(?:\.0)?", s)
+        all_texts.append((said, bool(digits) and not labels and said >= 0, bool(digits) and not 0 <= read_key(s, (), first) < len(o)))
+        heads = [re.match(r"\s*\(?([A-Z])\s*[).:、．]", t) for t in o]
+        if called and all(heads) and [ord(m[1]) - 65 for m in heads] == places_of(called):       # the column A holds "A. red"
+            o = tuple(t[m.end():] for t, m in zip(o, heads))
+        out.append(Question("\n".join(str(r.get(t) or "") for t in texts), o, k))
+    # 10 out of 10, 20, 30: if every key is the text of an option and one of them can't be a place, all of them are texts
+    if all(free for _, free, _ in all_texts) and any(outside for _, _, outside in all_texts):
+        out = [Question(q.text, q.options, said) for q, (said, _, _) in zip(out, all_texts)]
     return out
 
 
@@ -122,7 +163,7 @@ def check_choices(argv: list[str]) -> int:
     say = {"twice": "the same option twice", "conflict": "same question, other answer", "date": "a range turned into a date?", "key": "key"}
     for k in say:
         for f in [f for f in found if f.kind == k][:a.show]:
-            print(f"row {' and '.join(map(str, f.rows))}: {say[f.kind]}: {f.note}")
+            print(f"row {' and '.join(map(str, f.rows))}: {say[f.kind]}: {f.note}" + (f" (also row {', '.join(map(str, f.also[:20]))}{' ...' if len(f.also) > 20 else ''})" if f.also else ""))
         if (rest := sum(f.kind == k for f in found) - a.show) > 0:
             print(f"... and {rest} more: {say[k]}")
     n = {k: sum(f.kind == k for f in found) for k in say}
